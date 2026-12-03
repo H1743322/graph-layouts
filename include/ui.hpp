@@ -209,6 +209,9 @@ class UIManager {
         if (ImGui::Button("Apply Layout")) {
             applyCurrentLayout(graph);
         }
+        if (ImGui::Button("Reset Settings")) {
+            resetCurrentLayoutSettings();
+        }
     }
 
     void renderFruchterman() {
@@ -256,6 +259,26 @@ class UIManager {
         ImGui::InputFloat("C2", &eadesConfig.c2);
         ImGui::InputFloat("C3", &eadesConfig.c3);
         ImGui::InputFloat("C4", &eadesConfig.c4);
+    }
+
+    void resetCurrentLayoutSettings() {
+        switch (currentLayout) {
+        case 0:
+            fruchtermanConfig = {};
+            break;
+        case 1:
+            harelConfig = {};
+            break;
+        case 2:
+            walshawConfig = {};
+            break;
+        case 3:
+            kamadaKawaiConfig = {};
+            break;
+        case 4:
+            eadesConfig = {};
+            break;
+        }
     }
 
     // TODO: Threads
