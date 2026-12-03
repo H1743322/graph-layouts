@@ -196,6 +196,13 @@ class UIManager {
             break;
         }
 
+        if (currentLayout == 3) {
+            if (ImGui::Button("Init positions")) {
+                KamadaKawai layout(kamadaKawaiConfig);
+                layout.initialize(graph);
+            }
+            ImGui::SameLine();
+        }
         if (ImGui::Button("Apply Layout")) {
             applyCurrentLayout(graph);
         }

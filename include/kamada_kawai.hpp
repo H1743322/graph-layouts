@@ -30,5 +30,6 @@ class KamadaKawai : public Layout {
   public:
     ~KamadaKawai() override = default;
     explicit KamadaKawai(const KamadaKawaiConf& cfg) : cfg_(cfg) {}
+    void initialize(Graph& g) const;
     void apply(Graph& g) override;
 };

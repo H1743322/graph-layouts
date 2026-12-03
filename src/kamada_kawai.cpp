@@ -3,12 +3,29 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <numbers>
 #include <vector>
+
+void KamadaKawai::initialize(Graph& g) const {
+    size_t V = g.nodes.size();
+    if (V < 2)
+        return;
+
+    const float L0 = std::max(cfg_.mx, cfg_.my) / 2.0f;
+    const float radius = L0 / 2.0f;
+    const float angleStep = 2.0f * std::numbers::pi_v<float> / static_cast<float>(V);
+
+    for (NodeIndex i = 0; i < V; ++i) {
+        const float angle = angleStep * static_cast<float>(i);
+        g.nodes[i].x = radius * std::cos(angle);
+        g.nodes[i].y = radius * std::sin(angle);
+    }
+}
 
 void KamadaKawai::apply(Graph& g) {
     std::clog << ">> Computing KamadaKawai\n";
     size_t V = g.nodes.size();
-    if (V == 0)
+    if (V < 2)
         return;
 
     float L0 = std::max(cfg_.mx, cfg_.my) / 2;
@@ -26,7 +43,7 @@ void KamadaKawai::apply(Graph& g) {
         auto it = std::max_element(nodeEnergy.begin(), nodeEnergy.end());
         const auto m = static_cast<NodeIndex>(it - nodeEnergy.begin());
 
-        if (*it < EPSILON) {
+        if (*it <= EPSILON) {
             break;
         }
 
@@ -59,18 +76,16 @@ void KamadaKawai::apply(Graph& g) {
                 dy_e += k_mi * (dy - ((l_mi * dy) / dist));
             }
 
-            float det = hxx * hyy - (hxy * hxy);
-            float delta_x = (-dx_e * hyy + dy_e * hxy) / det;
-            float delta_y = (dx_e * hxy - dy_e * hxx) / det;
+            if (std::hypot(dx_e, dy_e) <= EPSILON) {
+                break;
+            }
 
-            float delta = std::sqrt(delta_x * delta_x + delta_y * delta_y);
+            const float det = hxx * hyy - hxy * hxy;
+            const float delta_x = (-dx_e * hyy + dy_e * hxy) / det;
+            const float delta_y = (dx_e * hxy - dy_e * hxx) / det;
 
             g.nodes[m].x += delta_x;
             g.nodes[m].y += delta_y;
-
-            if (delta < EPSILON) {
-                break;
-            }
         }
     }
     auto en_f = computeEnergy(g);
