@@ -1,9 +1,7 @@
 #include "harell_koren.hpp"
 #include "bin_heap.hpp"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
-#include <iostream>
 #include <limits>
 #include <optional>
 #include <random>
@@ -17,32 +15,17 @@ void HarellKoren::apply(Graph& g) {
     auto curr_size_ = static_cast<std::size_t>(cfg_.min_size);
     const auto ratio = static_cast<std::size_t>(cfg_.ratio);
 
-    std::clog << ">> Computing HarellKoren\n";
-    auto start = std::chrono::high_resolution_clock::now();
-
     float L0 = std::max(cfg_.mx, cfg_.my) / 2;
 
     // PERF: not memory optimized
-    std::clog << "Computing Shortest Paths\n";
     dist_ = g.computeAllPairsShortestPaths();
-
-    std::clog << "Computing Spring lengths and strenghts\n";
     computeLAndK(dist_, L0, cfg_.K);
 
-    std::clog << "Computing Layout\n";
     while (curr_size_ <= V) {
-
-        std::clog << "K: " << curr_size_ << "\n";
-        std::clog << "Computing KCenters\n";
         auto centers = kCenters(g, dist_, curr_size_);
-
-        std::clog << "Computing Radius\n";
         float radius = computeRadius(centers, dist_, cfg_.rad);
-
-        std::clog << "Local Layout\n";
         localLayout(g, dist_, radius);
 
-        // std::clog << "Add random noise\n";
         // noise(g, centers, dist_, V);
 
         if (curr_size_ > V / ratio) {
@@ -50,11 +33,6 @@ void HarellKoren::apply(Graph& g) {
         }
         curr_size_ *= ratio;
     }
-
-    auto end = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> elapsed = end - start;
-
-    std::clog << "Elapsed time: " << elapsed.count() << " seconds\n";
 }
 
 void HarellKoren::noise(Graph& g, const std::vector<NodeIndex>& centers,
@@ -283,22 +261,6 @@ void HarellKoren::computeLAndK(const std::vector<std::vector<float>>& dist, floa
                 K_[i][j] = k / (dist[i][j] * dist[i][j]);
             }
         }
-    // Debug print
-    // std::clog << "L_ matrix:\n";
-    // for (size_t i = 0; i < V; ++i) {
-    //     for (size_t j = 0; j < V; ++j) {
-    //         std::clog << L_[i][j] << " ";
-    //     }
-    //     std::clog << "\n";
-    // }
-    //
-    // std::clog << "\nK_ matrix:\n";
-    // for (size_t i = 0; i < V; ++i) {
-    //     for (size_t j = 0; j < V; ++j) {
-    //         std::clog << K_[i][j] << " ";
-    //     }
-    //     std::clog << "\n";
-    // }
 }
 
 float HarellKoren::computeRadius(const std::vector<NodeIndex>& centers, const std::vector<std::vector<float>>& dist,

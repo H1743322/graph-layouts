@@ -1,20 +1,20 @@
 #include "graph.hpp"
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
+#include <print>
 #include <sstream>
 #include <stdexcept>
 
 inline void loadSotch(Graph& g, const std::string& path) {
-    std::clog << "Load .src file: " << path << "\n";
     std::ifstream file(path);
     if (!file.is_open()) {
-        throw std::runtime_error("failed to open file");
+        throw std::runtime_error("[graph] Failed to open " + path);
     }
 
     int numNodes, numEdges;
     if (!(file >> numNodes >> numEdges) || numNodes < 0 || numEdges < 0) {
-        throw std::runtime_error("Invalid .src graph size");
+        throw std::runtime_error("[graph] Invalid .src header in " + path);
     }
     const auto nodeCount = static_cast<std::size_t>(numNodes);
     g.nodes.reserve(nodeCount);
@@ -43,11 +43,9 @@ inline void loadSotch(Graph& g, const std::string& path) {
     file.close();
 }
 inline void loadMtx(Graph& g, const std::string& path) {
-    std::clog << "Load .mtx file: " << path << "\n";
-
     std::ifstream file(path);
     if (!file.is_open()) {
-        throw std::runtime_error("failed to open file");
+        throw std::runtime_error("[graph] Failed to open " + path);
     }
     std::string str;
     while (std::getline(file, str)) {
@@ -61,7 +59,7 @@ inline void loadMtx(Graph& g, const std::string& path) {
     std::istringstream ss(str);
     int rows, cols, nnz;
     if (!(ss >> rows >> cols >> nnz) || rows < 0 || cols < 0 || nnz < 0) {
-        throw std::runtime_error("Invalid Matrix Market graph size");
+        throw std::runtime_error("[graph] Invalid Matrix Market header in " + path);
     }
 
     g.nodes.reserve(static_cast<std::size_t>(rows));
@@ -88,8 +86,10 @@ inline void loadGraphPath(Graph& g, const std::string& path) {
     } else if (ext == ".src") {
         loadSotch(g, path);
     } else {
-        std::clog << "invaid file type " << ext << "\n";
+        std::println(stderr, "[graph] Unsupported file type for {}", path);
+        return;
     }
+    std::println(stderr, "[graph] Loaded {} (vertices={}, edges={})", path, g.nodes.size(), g.getEdgeCount());
 }
 
 // Build a grid graph

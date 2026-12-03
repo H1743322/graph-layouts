@@ -2,7 +2,6 @@
 #include "graph.hpp"
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 
 void FruchtermanReingold::computeRepulsiveForces(Graph& g) {
 
@@ -73,7 +72,6 @@ void FruchtermanReingold::updatePositions(Graph& g) {
 
 void FruchtermanReingold::apply(Graph& g) {
 
-    std::clog << ">> Computing Fruchterman Reingold\n";
     const size_t V = g.nodes.size();
 
     if (V == 0 || cfg_.mx <= 0.0f || cfg_.my <= 0.0f) {
@@ -89,13 +87,8 @@ void FruchtermanReingold::apply(Graph& g) {
     T_ = cfg_.mx / 10.0f;
     I_ = 0;
 
-    std::clog << "T initial: " << T_ << '\n';
-
     for (int iter = 0; iter < cfg_.max_iter; ++iter) {
         g.resetForces();
-        if (iter % 100 == 0) {
-            std::clog << "Iteration: " << iter << '\n';
-        }
 
         computeRepulsiveForces(g);
         computeAttractiveForces(g);

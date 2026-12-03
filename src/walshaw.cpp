@@ -1,10 +1,10 @@
 #include "walshaw.hpp"
-#include <iostream>
+#include <cstdio>
+#include <print>
 
 // TODO: coarsening
 void Walshaw::apply(Graph& g) {
 
-    std::clog << ">> Computing Wallshaw\n";
     const size_t V = g.nodes.size();
     if (V == 0) {
         return;
@@ -18,11 +18,6 @@ void Walshaw::apply(Graph& g) {
     int iter = 0;
 
     while (!converged && iter < cfg_.max_iter) {
-
-        if (iter % 100 == 0) {
-            std::clog << "Iter: " << iter << '\n';
-            std::clog << "T: " << T << '\n';
-        }
 
         converged = 1;
         for (size_t i = 0; i < V; i++) {
@@ -76,6 +71,5 @@ void Walshaw::apply(Graph& g) {
         iter++;
         T = cool(T);
     }
-    std::clog << "Final T: " << T << '\n';
-    std::clog << "Final Iter: " << iter << '\n';
+    std::println(stderr, "[layout] Walshaw {} (iterations={})", converged ? "converged" : "stopped", iter);
 }

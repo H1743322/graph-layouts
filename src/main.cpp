@@ -9,7 +9,8 @@
 #include "ui.hpp"
 #include <GLFW/glfw3.h>
 #include <cmath>
-#include <iostream>
+#include <cstdio>
+#include <print>
 
 constexpr float WIDTH = 1440;
 constexpr float HEIGHT = 900;
@@ -20,7 +21,7 @@ constexpr float HEIGHT = 900;
 int main() {
 
     if (!glfwInit()) {
-        std::cerr << "Failed to init GLFW\n";
+        std::println(stderr, "[startup] Failed to initialize GLFW");
         return -1;
     }
 
@@ -30,7 +31,7 @@ int main() {
 
     GLFWwindow* window = glfwCreateWindow(WIDTH, HEIGHT, "Graph Layouts", nullptr, nullptr);
     if (!window) {
-        std::cerr << "Failed to create GLFW window\n";
+        std::println(stderr, "[startup] Failed to create the GLFW window");
         glfwTerminate();
         return -1;
     }
@@ -39,7 +40,7 @@ int main() {
     glfwSwapInterval(1);
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-        std::cerr << "Failed to initialize GLAD\n";
+        std::println(stderr, "[startup] Failed to initialize GLAD");
         return -1;
     }
 

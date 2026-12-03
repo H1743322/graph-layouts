@@ -1,9 +1,10 @@
 #include "kamada_kawai.hpp"
 #include <algorithm>
 #include <cmath>
-#include <iostream>
+#include <cstdio>
 #include <limits>
 #include <numbers>
+#include <print>
 #include <vector>
 
 void KamadaKawai::initialize(Graph& g) const {
@@ -23,7 +24,6 @@ void KamadaKawai::initialize(Graph& g) const {
 }
 
 void KamadaKawai::apply(Graph& g) {
-    std::clog << ">> Computing KamadaKawai\n";
     size_t V = g.nodes.size();
     if (V < 2)
         return;
@@ -32,7 +32,6 @@ void KamadaKawai::apply(Graph& g) {
     auto dist = g.computeAllPairsShortestPaths();
     computeLAndK(dist, L0, cfg_.K);
     auto en_i = computeEnergy(g);
-    std::clog << "Initial Energy: " << en_i << "\n";
 
     for (int iter = 0; iter < cfg_.max_iter; ++iter) {
 
@@ -89,7 +88,7 @@ void KamadaKawai::apply(Graph& g) {
         }
     }
     auto en_f = computeEnergy(g);
-    std::clog << "Final Energy: " << en_f << "\n";
+    std::println(stderr, "[layout] Kamada-Kawai energy {:.6g} -> {:.6g}", en_i, en_f);
 }
 
 float KamadaKawai::computeEnergy(Graph& g) {

@@ -7,9 +7,12 @@
 #include "imgui.h"
 #include "kamada_kawai.hpp"
 #include "walshaw.hpp"
+#include <chrono>
+#include <cstdio>
 #include <filesystem>
 #include <imgui_stdlib.h>
 #include <memory>
+#include <print>
 #include <string>
 #include <vector>
 
@@ -20,7 +23,7 @@ class UIManager {
 
     // Layout
     int currentLayout = 0;
-    const char* layoutItems[5] = {"Fruchterman", "Harel-Koren", "Walshaw", "Kamda-Kawai", "Eades"};
+    const char* layoutItems[5] = {"Fruchterman-Reingold", "Harel-Koren", "Walshaw", "Kamada-Kawai", "Eades"};
     FruchtermanReingoldConf fruchtermanConfig;
     HarellKorenConf harelConfig;
     WalshawConf walshawConfig;
@@ -109,7 +112,7 @@ class UIManager {
 
                 if (ImGui::Selectable(fileNames[i].c_str(), isSelected)) {
                     selectedFileName = i;
-                    selectedFilePath = std::string(graphPathFolder) + "/" + fileNames[i];
+                    selectedFilePath = (std::filesystem::path(graphPathFolder) / fileNames[i]).string();
                 }
 
                 if (isSelected)
@@ -275,7 +278,14 @@ class UIManager {
             layout = std::make_unique<Eades>(eadesConfig);
             break;
         }
-        if (layout)
+        if (layout) {
+            const char* name = layoutItems[currentLayout];
+            std::println(stderr, "[layout] {} started (vertices={})", name, graph.nodes.size());
+            const auto start = std::chrono::steady_clock::now();
             layout->apply(graph);
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - start);
+            std::println(stderr, "[layout] {} finished in {} ms", name, elapsed.count());
+        }
     }
 };
