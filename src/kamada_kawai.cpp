@@ -24,7 +24,7 @@ void KamadaKawai::apply(Graph& g) {
         auto nodeEnergy = computeEnergyAllNodes(g);
 
         auto it = std::max_element(nodeEnergy.begin(), nodeEnergy.end());
-        size_t m = std::distance(nodeEnergy.begin(), it);
+        const auto m = static_cast<NodeIndex>(it - nodeEnergy.begin());
 
         if (*it < EPSILON) {
             break;

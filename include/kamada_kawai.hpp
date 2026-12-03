@@ -23,7 +23,7 @@ class KamadaKawai : public Layout {
     float fr(float d, float k) { return (k * k) / d; }
     float cool(float t) { return t * 0.99f; };
     void computeLAndK(const std::vector<std::vector<float>>& dist, float L0, float k);
-    void newtonRaphsonNode(Graph& g, int m);
+    void newtonRaphsonNode(Graph& g, NodeIndex m);
     std::vector<float> computeEnergyAllNodes(Graph& g);
     float computeEnergy(Graph& g);
 

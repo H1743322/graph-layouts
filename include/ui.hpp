@@ -216,7 +216,7 @@ class UIManager {
         ImGui::InputFloat("Width", &harelConfig.mx);
         ImGui::InputFloat("Height", &harelConfig.my);
         ImGui::InputFloat("K", &harelConfig.K);
-        ImGui::InputInt("Radius", &harelConfig.rad);
+        ImGui::InputFloat("Radius", &harelConfig.rad);
         ImGui::InputInt("Ratio", &harelConfig.ratio);
         ImGui::InputInt("Iterations", &harelConfig.max_iter);
         ImGui::InputInt("Min Size", &harelConfig.min_size);

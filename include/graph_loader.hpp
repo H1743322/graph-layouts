@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 
 inline void loadSotch(Graph& g, const std::string& path) {
     std::clog << "Load .src file: " << path << "\n";
@@ -12,9 +13,12 @@ inline void loadSotch(Graph& g, const std::string& path) {
     }
 
     int numNodes, numEdges;
-    file >> numNodes >> numEdges;
-    g.nodes.reserve(numNodes);
-    g.adj.reserve(numNodes);
+    if (!(file >> numNodes >> numEdges) || numNodes < 0 || numEdges < 0) {
+        throw std::runtime_error("Invalid .src graph size");
+    }
+    const auto nodeCount = static_cast<std::size_t>(numNodes);
+    g.nodes.reserve(nodeCount);
+    g.adj.reserve(nodeCount);
 
     std::string line;
     std::getline(file, line);
@@ -55,12 +59,13 @@ inline void loadMtx(Graph& g, const std::string& path) {
         }
     }
     std::istringstream ss(str);
-    int rows = 0, cols = 0, nnz;
+    int rows, cols, nnz;
+    if (!(ss >> rows >> cols >> nnz) || rows < 0 || cols < 0 || nnz < 0) {
+        throw std::runtime_error("Invalid Matrix Market graph size");
+    }
 
-    ss >> rows >> cols >> nnz;
-
-    g.nodes.reserve(rows);
-    g.adj.reserve(cols);
+    g.nodes.reserve(static_cast<std::size_t>(rows));
+    g.adj.reserve(static_cast<std::size_t>(cols));
 
     while (std::getline(file, str)) {
         if (str.empty() || str.starts_with("%")) {
