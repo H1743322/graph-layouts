@@ -1,22 +1,38 @@
 #pragma once
-#include "camera.hpp"
-#include "graph.hpp"
+
+#include <expected>
+
+struct Camera2D;
+class Graph;
+
+struct RenderOptions {
+    float nodeSize = 5.0f;
+    bool showOrigin = true;
+    bool showGrid = true;
+};
 
 class Render {
   public:
-    explicit Render(Graph* g);
+    Render() = default;
+    ~Render();
+    Render(const Render&) = delete;
+    Render& operator=(const Render&) = delete;
 
-    void setWindowSize(float w, float h);
-    void renderGraph(const Camera2D& camera, float nodeSize, bool showOrigin = true, bool showGrid = false);
+    [[nodiscard]] std::expected<void, const char*> uploadGraph(const Graph& graph);
+    [[nodiscard]] std::expected<void, const char*> uploadPositions(const Graph& graph);
+    void setViewport(int windowWidth, int windowHeight, int framebufferWidth,
+                     int framebufferHeight);
+    void renderGraph(const Camera2D& camera, const RenderOptions& options);
 
   private:
-    void applyCameraTransform(const Camera2D& camera);
-    void renderGrid(const Camera2D& camera);
-    void renderEdges();
-    void renderNodes(float nodeSize, const Camera2D& cam);
+    void deleteGeometry(unsigned int vao, unsigned int positions, unsigned int indices = 0);
+    void renderGrid(double originX, double originY, double zoom);
 
-  private:
-    Graph* graph_;
+    unsigned int vao_ = 0;
+    unsigned int positions_ = 0;
+    unsigned int indices_ = 0;
+    int nodeCount_ = 0;
+    int indexCount_ = 0;
     float viewportWidth_ = 1.0f;
     float viewportHeight_ = 1.0f;
 };

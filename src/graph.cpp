@@ -7,12 +7,12 @@
 #include <random>
 #include <vector>
 
-NodeIndex Graph::addNode(int id) {
+NodeIdx Graph::addNode(int id) {
     auto it = idToIndex.find(id);
     if (it != idToIndex.end())
         return it->second;
 
-    const NodeIndex index = nodes.size();
+    const NodeIdx index = nodes.size();
     nodes.emplace_back(Node{id});
 
     adj.emplace_back();
@@ -22,8 +22,8 @@ NodeIndex Graph::addNode(int id) {
 }
 
 void Graph::addEdge(int src, int dest, float weight) {
-    const NodeIndex srcIdx = addNode(src);
-    const NodeIndex destIdx = addNode(dest);
+    const NodeIdx srcIdx = addNode(src);
+    const NodeIdx destIdx = addNode(dest);
 
     auto& reverse = adj[destIdx];
     const size_t slots = srcIdx == destIdx ? 2 : 1;
@@ -39,7 +39,7 @@ void Graph::addEdge(int src, int dest, float weight) {
 
 std::vector<int> Graph::getNeighbords(const int n) {
     std::vector<int> neighborIds;
-    const NodeIndex idx = idToIndex.at(n);
+    const NodeIdx idx = idToIndex.at(n);
     for (const auto& edge : adj[idx]) {
         int node = nodes[edge.dst].id;
         neighborIds.push_back(node);
@@ -59,7 +59,7 @@ void Graph::print() {
 
     for (size_t i = 0; i < nodes.size(); ++i) {
         const Node& n = nodes[i];
-        std::cout << "Node " << n.id << " ( " << n.x << ", " << n.y << ") -> ";
+        std::cout << "Node " << n.id << " ( " << n.pos.x << ", " << n.pos.y << ") -> ";
 
         if (adj[i].empty()) {
             std::cout << "(none)";
@@ -83,8 +83,7 @@ void Graph::randomizePos(float w, float h) {
     std::uniform_real_distribution<float> distX(-w / 2.0f, w / 2.0f);
     std::uniform_real_distribution<float> distY(-h / 2.0f, h / 2.0f);
     for (auto& n : nodes) {
-        n.x = distX(gen);
-        n.y = distY(gen);
+        n.pos = {distX(gen), distY(gen)};
     }
 }
 
@@ -102,26 +101,20 @@ void Graph::gridLayout(float width, float height, int cols) {
     const float cellWidth = width / static_cast<float>(columns);
     const float cellHeight = height / static_cast<float>(rows);
 
-    for (NodeIndex i = 0; i < nodeCount; ++i) {
+    for (NodeIdx i = 0; i < nodeCount; ++i) {
         const auto row = static_cast<float>(i / columns);
         const auto col = static_cast<float>(i % columns);
 
-        nodes[i].x = col * cellWidth - width / 2 + cellWidth / 2;
-        nodes[i].y = row * cellHeight - height / 2 + cellHeight / 2;
-    }
-}
-void Graph::resetForces() {
-    for (auto& n : nodes) {
-        n.dx = 0.0f;
-        n.dy = 0.0f;
+        nodes[i].pos = {col * cellWidth - width / 2 + cellWidth / 2,
+                             row * cellHeight - height / 2 + cellHeight / 2};
     }
 }
 
-void Graph::dijkstra(NodeIndex src, std::vector<float>& dist) {
+void Graph::dijkstra(NodeIdx src, std::vector<float>& dist) {
     std::fill(dist.begin(), dist.end(), std::numeric_limits<float>::infinity());
     dist[src] = 0.0f;
 
-    using PQItem = std::pair<float, NodeIndex>;
+    using PQItem = std::pair<float, NodeIdx>;
     std::priority_queue<PQItem, std::vector<PQItem>, std::greater<>> pq;
     pq.push({0.0f, src});
 
@@ -133,7 +126,7 @@ void Graph::dijkstra(NodeIndex src, std::vector<float>& dist) {
             continue;
 
         for (const auto& neighbor : adj[u]) {
-            const NodeIndex v = neighbor.dst;
+            const NodeIdx v = neighbor.dst;
             float alt = dist[u] + neighbor.weight;
 
             if (alt < dist[v]) {
@@ -150,7 +143,7 @@ std::vector<std::vector<float>> Graph::computeAllPairsShortestPaths() {
                                              std::vector<float>(V, std::numeric_limits<float>::infinity()));
 
     std::vector<float> dist(V);
-    for (NodeIndex i = 0; i < V; ++i) {
+    for (NodeIdx i = 0; i < V; ++i) {
         dijkstra(i, dist);
         std::copy(dist.begin(), dist.end(), allPairs[i].begin());
     }

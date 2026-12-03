@@ -1,65 +1,65 @@
 #include "input.hpp"
-#include "imgui.h"
-#include "imgui_impl_glfw.h"
+#include "camera.hpp"
+#include <GLFW/glfw3.h>
 #include <cmath>
+#include <utility>
 
-static bool rightDragging = false;
-static double lastCursorX = 0.0, lastCursorY = 0.0;
+void CameraInput::update(Camera2D& camera, GLFWwindow* window, float deltaTime, bool captureKeyboard, bool captureMouse) {
+    if (!captureKeyboard) {
+        handleKeyboard(camera, window, deltaTime);
+    }
 
-void handleCameraInput(Camera2D& cam, GLFWwindow* window, float dt) {
-    ImGuiIO& io = ImGui::GetIO();
-    if (io.WantCaptureKeyboard)
+    const double scrollY = std::exchange(scrollY_, 0.0);
+    if (captureMouse || !glfwGetWindowAttrib(window, GLFW_FOCUSED)) {
+        rightDragging_ = false;
         return;
+    }
 
-    const float speed = 500.0f * dt / cam.zoom;
-    const float zoomSpeed = 4.0f;
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        cam.moveBy(0, speed);
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        cam.moveBy(0, -speed);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        cam.moveBy(-speed, 0);
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        cam.moveBy(speed, 0);
-
-    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-        cam.zoomBy(std::pow(zoomSpeed, dt));
-    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-        cam.zoomBy(std::pow(1.0f / zoomSpeed, dt));
-}
-
-void handleMouseCamera(Camera2D& cam, GLFWwindow* window) {
-    ImGuiIO& io = ImGui::GetIO();
-    if (io.WantCaptureMouse)
-        return;
-
-    double x, y;
-    glfwGetCursorPos(window, &x, &y);
-
-    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
-        if (!rightDragging) {
-            rightDragging = true;
-            lastCursorX = x;
-            lastCursorY = y;
-        } else {
-            cam.moveBy(-(x - lastCursorX) / cam.zoom, (y - lastCursorY) / cam.zoom);
-            lastCursorX = x;
-            lastCursorY = y;
-        }
-    } else {
-        rightDragging = false;
+    handleDrag(camera, window);
+    if (scrollY > 0.0) {
+        camera.zoomBy(std::pow(1.05, scrollY));
+    } else if (scrollY < 0.0) {
+        camera.zoomBy(std::pow(0.95, -scrollY));
     }
 }
 
-void scrollCallback(GLFWwindow* window, double xOffset, double yOffset) {
-    ImGui_ImplGlfw_ScrollCallback(window, xOffset, yOffset);
+void CameraInput::handleKeyboard(Camera2D& camera, GLFWwindow* window, float deltaTime) {
+    const float panStep = 500.0f * deltaTime / camera.zoom();
+    const double zoomSpeed = 4.0;
 
-    Camera2D* cam = static_cast<Camera2D*>(glfwGetWindowUserPointer(window));
-    if (!cam)
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        camera.moveBy(0, panStep);
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        camera.moveBy(0, -panStep);
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        camera.moveBy(-panStep, 0);
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        camera.moveBy(panStep, 0);
+
+    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+        camera.zoomBy(std::pow(zoomSpeed, deltaTime));
+    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+        camera.zoomBy(std::pow(zoomSpeed, -deltaTime));
+}
+
+void CameraInput::handleDrag(Camera2D& camera, GLFWwindow* window) {
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) != GLFW_PRESS) {
+        rightDragging_ = false;
         return;
+    }
 
-    ImGuiIO& io = ImGui::GetIO();
-    if (!io.WantCaptureMouse)
-        cam->zoomBy(yOffset > 0 ? 1.05f : 0.95f);
+    double x, y;
+    glfwGetCursorPos(window, &x, &y);
+    if (rightDragging_) {
+        camera.moveBy(-(x - lastCursorX_) / camera.zoom(), (y - lastCursorY_) / camera.zoom());
+    }
+    lastCursorX_ = x;
+    lastCursorY_ = y;
+    rightDragging_ = true;
+}
+
+void CameraInput::scrollCallback(GLFWwindow* window, double, double yOffset) {
+    if (auto* input = static_cast<CameraInput*>(glfwGetWindowUserPointer(window))) {
+        input->scrollY_ += yOffset;
+    }
 }

@@ -34,7 +34,7 @@ target_include_directories(imgui PUBLIC
     external/imgui/misc/cpp
 )
 
-file(GLOB_RECURSE CORE_SOURCES "src/*.cpp")
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 list(FILTER CORE_SOURCES EXCLUDE REGEX ".*main\\.cpp$")
 
 # lib

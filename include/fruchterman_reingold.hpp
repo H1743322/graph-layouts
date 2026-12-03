@@ -1,7 +1,7 @@
 #pragma once
-#include "graph.hpp"
 #include "layout.hpp"
-#include <cmath>
+#include <vector>
+
 struct FruchtermanReingoldConf {
     float width = 800;
     float height = 600;
@@ -13,17 +13,13 @@ class FruchtermanReingold : public Layout {
 
   private:
     FruchtermanReingoldConf cfg_;
-    float A_;
-    float K_;
-    float T_;
-    int I_ = 0;
 
-    float fa(float d, float k) { return (d * d) / k; }
-    float fr(float d, float k) { return (k * k) / d; }
-    float cool(float t) { return t * 0.99f; };
-    void updatePositions(Graph& g);
-    void computeAttractiveForces(Graph& g);
-    void computeRepulsiveForces(Graph& g);
+    float fa(float d, float k) const { return (d * d) / k; }
+    float fr(float d, float k) const { return (k * k) / d; }
+    float cool(float t) const { return t * 0.99f; }
+    void updatePositions(Graph& g, const std::vector<Vec2>& forces, float temperature) const;
+    void computeAttractiveForces(const Graph& g, std::vector<Vec2>& forces, float k) const;
+    void computeRepulsiveForces(const Graph& g, std::vector<Vec2>& forces, float k) const;
 
   public:
     ~FruchtermanReingold() override = default;

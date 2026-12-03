@@ -1,20 +1,19 @@
-
 #include "eades.hpp"
-#include "graph.hpp"
 #include <algorithm>
 #include <cmath>
 #include <vector>
 
 void Eades::apply(Graph& g) {
-    auto V = g.nodes.size();
+    const auto V = g.nodes.size();
 
-    std::vector<NodeIndex> adjacent(V, V);
-    std::vector<std::vector<NodeIndex>> incoming;
+    std::vector<NodeIdx> adjacent(V, V);
+    std::vector<std::vector<NodeIdx>> incoming;
+    std::vector<Vec2> forces(V);
 
     if (g.directed) {
         incoming.resize(V);
 
-        for (NodeIndex i = 0; i < V; ++i) {
+        for (NodeIdx i = 0; i < V; ++i) {
             for (const auto& e : g.adj[i]) {
                 incoming[e.dst].push_back(i);
             }
@@ -22,7 +21,7 @@ void Eades::apply(Graph& g) {
     }
 
     for (int iter = 0; iter < cfg_.maxIter; ++iter) {
-        g.resetForces();
+        std::ranges::fill(forces, Vec2{});
 
         // Repulsive forces
         for (size_t i = 0; i < V; ++i) {
@@ -31,7 +30,7 @@ void Eades::apply(Graph& g) {
                 adjacent[e.dst] = i;
             }
             if (g.directed) {
-                for (NodeIndex j : incoming[i]) {
+                for (NodeIdx j : incoming[i]) {
                     adjacent[j] = i;
                 }
             }
@@ -39,49 +38,24 @@ void Eades::apply(Graph& g) {
                 if (adjacent[j] == i) {
                     continue;
                 }
-                Node& vi = g.nodes[i];
-                Node& vj = g.nodes[j];
-
-                float dx = vi.x - vj.x;
-                float dy = vi.y - vj.y;
-                float dist2 = dx * dx + dy * dy;
-                float dist = std::sqrt(std::max(dist2, EPSILON));
-                dist = std::max(dist, EPSILON);
-
-                float force = repelForce(dist);
-                float fx = (dx / dist) * force;
-                float fy = (dy / dist) * force;
-
-                vi.dx += fx;
-                vi.dy += fy;
-                vj.dx -= fx;
-                vj.dy -= fy;
+                const Vec2 delta = g.nodes[i].pos - g.nodes[j].pos;
+                const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
+                const Vec2 force = (delta / dist) * repelForce(dist);
+                forces[i] += force;
+                forces[j] -= force;
             }
 
             // Attractive forces
-            for (const auto& e : g.adj[i]) {
-                Node& src = g.nodes[i];
-                const Node& dst = g.nodes[e.dst];
-
-                float dx = src.x - dst.x;
-                float dy = src.y - dst.y;
-                float dist2 = dx * dx + dy * dy;
-                float dist = std::sqrt(std::max(dist2, EPSILON));
-                dist = std::max(dist, EPSILON);
-
-                float force = attractForce(dist);
-                float fx = (dx / dist) * force;
-                float fy = (dy / dist) * force;
-
-                src.dx -= fx;
-                src.dy -= fy;
+            for (const auto& edge : g.adj[i]) {
+                const Vec2 delta = g.nodes[i].pos - g.nodes[edge.dst].pos;
+                const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
+                forces[i] -= (delta / dist) * attractForce(dist);
             }
         }
 
         // Update positions
-        for (auto& node : g.nodes) {
-            node.x += cfg_.c4 * node.dx;
-            node.y += cfg_.c4 * node.dy;
+        for (NodeIdx i = 0; i < V; ++i) {
+            g.nodes[i].pos += forces[i] * cfg_.c4;
         }
     }
 }

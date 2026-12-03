@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 
-#include "graph.hpp"
+#include "camera.hpp"
+#include "graph_actions.hpp"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
@@ -8,15 +9,66 @@
 #include "render.hpp"
 #include "ui.hpp"
 #include <GLFW/glfw3.h>
-#include <cmath>
 #include <cstdio>
+#include <expected>
 #include <print>
+#include <string>
+#include <utility>
 
-constexpr float WIDTH = 1440;
-constexpr float HEIGHT = 900;
+constexpr int WIDTH = 1440;
+constexpr int HEIGHT = 900;
 
-// void framebuffer_size_callback(GLFWwindow *window, int width, int height) { glViewport(0, 0, width,
-// height); }
+static std::expected<void, std::string>
+handleUiAction(UiAction action, const UIManager& ui, Graph& graph, Render& render,
+               int windowWidth, int windowHeight) {
+    switch (action) {
+    case UiAction::None:
+        return {};
+    case UiAction::LoadGraph: {
+        auto loaded = loadGraph(ui.graphLoadSettings(), graph.directed, windowWidth, windowHeight);
+        if (!loaded) {
+            return std::unexpected(std::move(loaded.error()));
+        }
+        if (const auto uploaded = render.uploadGraph(*loaded); !uploaded) {
+            return std::unexpected(uploaded.error());
+        }
+        graph = std::move(*loaded);
+        return {};
+    }
+    case UiAction::ApplyLayout: {
+        auto previousNodes = graph.nodes;
+        if (auto result = applyLayout(graph, ui.layoutSettings()); !result) {
+            return result;
+        }
+        if (const auto uploaded = render.uploadPositions(graph); !uploaded) {
+            graph.nodes.swap(previousNodes);
+            return std::unexpected(uploaded.error());
+        }
+        return {};
+    }
+    }
+    return std::unexpected("Unknown UI action.");
+}
+
+static bool initImGui(GLFWwindow* window) {
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    if (!ImGui_ImplGlfw_InitForOpenGL(window, true)) {
+        std::println(stderr, "[startup] Failed to initialize the ImGui GLFW backend");
+        ImGui::DestroyContext();
+        return false;
+    }
+
+    if (!ImGui_ImplOpenGL3_Init("#version 330")) {
+        std::println(stderr, "[startup] Failed to initialize the ImGui OpenGL backend");
+        ImGui_ImplGlfw_Shutdown();
+        ImGui::DestroyContext();
+        return false;
+    }
+
+    ImGui::StyleColorsDark();
+    return true;
+}
 
 int main() {
 
@@ -41,60 +93,86 @@ int main() {
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::println(stderr, "[startup] Failed to initialize GLAD");
+        glfwDestroyWindow(window);
+        glfwTerminate();
         return -1;
     }
 
+    CameraInput input;
+    glfwSetWindowUserPointer(window, &input);
+
+    glfwSetScrollCallback(window, CameraInput::scrollCallback);
+
     // ImGui init
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 330");
-    ImGui::StyleColorsDark();
+    if (!initImGui(window)) {
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
 
     Graph graph;
+    std::size_t edgeCount = 0;
     Camera2D camera;
-    Render render(&graph);
-    UIManager ui;
+    int windowWidth, windowHeight;
+    glfwGetWindowSize(window, &windowWidth, &windowHeight);
+    UIManager ui(windowWidth, windowHeight);
+    std::string actionError;
+    double lastTime = glfwGetTime();
 
-    render.setWindowSize(WIDTH, HEIGHT);
+    {
+        Render render;
+        while (!glfwWindowShouldClose(window)) {
+            glfwPollEvents();
+            const double currentTime = glfwGetTime();
+            const auto deltaTime = static_cast<float>(currentTime - lastTime);
+            lastTime = currentTime;
 
-    glfwSetWindowUserPointer(window, &camera);
-    glfwSetScrollCallback(window, scrollCallback);
+            // Input
+            const auto& io = ImGui::GetIO();
+            input.update(camera, window, deltaTime, io.WantCaptureKeyboard, io.WantCaptureMouse);
 
-    float lastTime = glfwGetTime();
+            int framebufferWidth, framebufferHeight;
+            glfwGetWindowSize(window, &windowWidth, &windowHeight);
+            glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+            if (windowWidth <= 0 || windowHeight <= 0 || framebufferWidth <= 0 ||
+                framebufferHeight <= 0) {
+                glfwWaitEventsTimeout(0.05);
+                continue;
+            }
 
-    while (!glfwWindowShouldClose(window)) {
-        float currentTime = glfwGetTime();
-        float deltaTime = currentTime - lastTime;
-        lastTime = currentTime;
+            // ImGui frame
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplGlfw_NewFrame();
+            ImGui::NewFrame();
 
-        glfwPollEvents();
+            // Render UI
+            const auto action = ui.render(graph.nodes.size(), edgeCount, actionError);
+            if (action != UiAction::None) {
+                auto result = handleUiAction(action, ui, graph, render, windowWidth, windowHeight);
+                if (result) {
+                    if (action == UiAction::LoadGraph) {
+                        edgeCount = graph.getEdgeCount();
+                    }
+                    actionError.clear();
+                } else {
+                    actionError = std::move(result.error());
+                }
+            }
+            ImGui::Render();
 
-        // Input
-        handleCameraInput(camera, window, deltaTime);
-        handleMouseCamera(camera, window);
+            // Render scene
+            render.setViewport(windowWidth, windowHeight, framebufferWidth, framebufferHeight);
+            glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
 
-        // ImGui frame
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
+            // Render graph
+            render.renderGraph(camera, ui.renderOptions());
 
-        // Render scene
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+            // Render ImGui
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
-        // Render UI
-        ui.render(graph, WIDTH, HEIGHT);
-        ImGui::Render();
-
-
-        // Render graph
-        render.renderGraph(camera, ui.nodeSize, ui.showOrigin, ui.showGrid);
-
-        // Render ImGui
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        glfwSwapBuffers(window);
+            glfwSwapBuffers(window);
+        }
     }
 
     ImGui_ImplOpenGL3_Shutdown();

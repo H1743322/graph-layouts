@@ -1,4 +1,6 @@
 #include "walshaw.hpp"
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <print>
 
@@ -21,49 +23,32 @@ void Walshaw::apply(Graph& g) {
 
         converged = 1;
         for (size_t i = 0; i < V; i++) {
-            Node& v = g.nodes[i];
-            float thetaX = 0.0f;
-            float thetaY = 0.0f;
+            Vec2& pos = g.nodes[i].pos;
+            Vec2 force;
 
             // Repulsive
             for (size_t j = 0; j < V; j++) {
                 if (i == j)
                     continue;
 
-                const Node& u = g.nodes[j];
-
-                float dx = u.x - v.x;
-                float dy = u.y - v.y;
-                float dist = std::sqrt(dx * dx + dy * dy + EPSILON);
-                float w = 1.0f;
-                float force = fr(dist, w, K, cfg_.C);
-                thetaX += (dx / dist) * force;
-                thetaY += (dy / dist) * force;
+                const Vec2 delta = g.nodes[j].pos - pos;
+                const float dist = std::sqrt(delta.lengthSquared() + EPSILON);
+                force += (delta / dist) * fr(dist, 1.0f, K, cfg_.C);
             }
 
             // Attractive
             for (const auto& edge : g.adj[i]) {
-                const Node& u = g.nodes[edge.dst];
-                float dx = u.x - v.x;
-                float dy = u.y - v.y;
-                float dist = std::sqrt(dx * dx + dy * dy + EPSILON);
-                float force = fa(dist, K);
-                thetaX += (dx / dist) * force;
-                thetaY += (dy / dist) * force;
+                const Vec2 delta = g.nodes[edge.dst].pos - pos;
+                const float dist = std::sqrt(delta.lengthSquared() + EPSILON);
+                force += (delta / dist) * fa(dist, K);
             }
 
-            float oldPosX = v.x;
-            float oldPosY = v.y;
-
-            float disp = std::sqrt(thetaX * thetaX + thetaY * thetaY + EPSILON);
-            float step = std::min(disp, T);
-            v.x += (thetaX / disp) * step;
-            v.y += (thetaY / disp) * step;
-
-            float dx = oldPosX - v.x;
-            float dy = oldPosY - v.y;
-            float dist2 = dx * dx + dy * dy;
-            float dist = std::sqrt(std::max(dist2, EPSILON));
+            const Vec2 oldPos = pos;
+            const float disp = std::sqrt(force.lengthSquared() + EPSILON);
+            const float step = std::min(disp, T);
+            pos += (force / disp) * step;
+            const float dist =
+                std::sqrt(std::max((oldPos - pos).lengthSquared(), EPSILON));
 
             if (dist > K * cfg_.tol)
                 converged = 0;
