@@ -89,7 +89,7 @@ int main() {
 
 
         // Render graph
-        render.renderGraph(camera, ui.nodeSize);
+        render.renderGraph(camera, ui.nodeSize, ui.showOrigin, ui.showGrid);
 
         // Render ImGui
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

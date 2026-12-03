@@ -7,13 +7,13 @@ class Render {
     explicit Render(Graph* g);
 
     void setWindowSize(float w, float h);
-    void renderGraph(const Camera2D& camera, float nodeSize);
+    void renderGraph(const Camera2D& camera, float nodeSize, bool showOrigin = true, bool showGrid = false);
 
   private:
     void applyCameraTransform(const Camera2D& camera);
+    void renderGrid(const Camera2D& camera);
     void renderEdges();
     void renderNodes(float nodeSize, const Camera2D& cam);
-    void renderAxes(float extent);
 
   private:
     Graph* graph_;

@@ -20,6 +20,8 @@
 class UIManager {
   public:
     float nodeSize = 5.0f;
+    bool showOrigin = true;
+    bool showGrid = false;
 
     // Layout
     int currentLayout = 0;
@@ -57,6 +59,8 @@ class UIManager {
                 renderFPS();
                 renderGraphInfo(graph);
                 renderNodeSize();
+                ImGui::Checkbox("Show Origin", &showOrigin);
+                ImGui::Checkbox("Show Grid", &showGrid);
                 ImGui::EndTabItem();
             }
 

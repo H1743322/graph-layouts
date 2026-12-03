@@ -1,6 +1,7 @@
 #include "render.hpp"
 #include <GL/gl.h>
 #include <cassert>
+#include <cmath>
 
 Render::Render(Graph* g) : graph_(g) {}
 
@@ -23,9 +24,35 @@ void Render::applyCameraTransform(const Camera2D& camera) {
     glTranslatef(-camera.x, -camera.y, 0.0f);
 }
 
+void Render::renderGrid(const Camera2D& camera) {
+    const double zoom = camera.zoom;
+    const double spacing = std::exp2(std::ceil(std::log2(64.0 / zoom))) * zoom;
+    const double originX = w_ * 0.5 - camera.x * zoom;
+    const double originY = h_ * 0.5 - camera.y * zoom;
+
+    glPushMatrix();
+    glLoadIdentity();
+    glLineWidth(1.0f);
+    glColor3f(0.17f, 0.18f, 0.19f);
+    glBegin(GL_LINES);
+
+    for (double x = std::fmod(originX, spacing); x < w_; x += spacing) {
+        glVertex2d(x, 0.0);
+        glVertex2d(x, h_);
+    }
+    for (double y = std::fmod(originY, spacing); y < h_; y += spacing) {
+        glVertex2d(0.0, y);
+        glVertex2d(w_, y);
+    }
+
+    glEnd();
+    glPopMatrix();
+}
+
 void Render::renderEdges() {
     assert(graph_->nodes.size() == graph_->adj.size());
 
+    glLineWidth(1.5f);
     glColor3f(1.f, 1.f, 1.f);
     glBegin(GL_LINES);
 
@@ -37,20 +64,6 @@ void Render::renderEdges() {
             glVertex2f(dst.x, dst.y);
         }
     }
-
-    glEnd();
-}
-void Render::renderAxes(float max) {
-    glLineWidth(1.5f);
-    glBegin(GL_LINES);
-
-    glColor3f(1.f, 0.f, 0.f);
-    glVertex2f(-max, 0.f);
-    glVertex2f(max, 0.f);
-
-    glColor3f(0.f, 1.f, 0.f);
-    glVertex2f(0.f, -max);
-    glVertex2f(0.f, max);
 
     glEnd();
 }
@@ -66,10 +79,26 @@ void Render::renderNodes(float nodeSize, const Camera2D& camera) {
     glEnd();
 }
 
-void Render::renderGraph(const Camera2D& camera, float nodeSize) {
+void Render::renderGraph(const Camera2D& camera, float nodeSize, bool showOrigin, bool showGrid) {
+    if (!std::isfinite(camera.zoom) || camera.zoom <= 0.0f) {
+        return;
+    }
+
     glDisable(GL_DEPTH_TEST);
     applyCameraTransform(camera);
-    renderAxes(10'000.0f);
+
+    if (showGrid) {
+        renderGrid(camera);
+    }
+
     renderEdges();
     renderNodes(nodeSize, camera);
+
+    if (showOrigin) {
+        glPointSize(7.0f);
+        glColor3f(0.72f, 0.76f, 0.8f);
+        glBegin(GL_POINTS);
+        glVertex2f(0.0f, 0.0f);
+        glEnd();
+    }
 }
