@@ -4,7 +4,7 @@
 #include <cmath>
 
 static bool rightDragging = false;
-static double lastX = 0.0, lastY = 0.0;
+static double lastCursorX = 0.0, lastCursorY = 0.0;
 
 void handleCameraInput(Camera2D& cam, GLFWwindow* window, float dt) {
     ImGuiIO& io = ImGui::GetIO();
@@ -40,20 +40,20 @@ void handleMouseCamera(Camera2D& cam, GLFWwindow* window) {
     if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
         if (!rightDragging) {
             rightDragging = true;
-            lastX = x;
-            lastY = y;
+            lastCursorX = x;
+            lastCursorY = y;
         } else {
-            cam.moveBy(-(x - lastX) / cam.zoom, (y - lastY) / cam.zoom);
-            lastX = x;
-            lastY = y;
+            cam.moveBy(-(x - lastCursorX) / cam.zoom, (y - lastCursorY) / cam.zoom);
+            lastCursorX = x;
+            lastCursorY = y;
         }
     } else {
         rightDragging = false;
     }
 }
 
-void scrollCallback(GLFWwindow* window, double xoffset, double yoffset) {
-    ImGui_ImplGlfw_ScrollCallback(window, xoffset, yoffset);
+void scrollCallback(GLFWwindow* window, double xOffset, double yOffset) {
+    ImGui_ImplGlfw_ScrollCallback(window, xOffset, yOffset);
 
     Camera2D* cam = static_cast<Camera2D*>(glfwGetWindowUserPointer(window));
     if (!cam)
@@ -61,5 +61,5 @@ void scrollCallback(GLFWwindow* window, double xoffset, double yoffset) {
 
     ImGuiIO& io = ImGui::GetIO();
     if (!io.WantCaptureMouse)
-        cam->zoomBy(yoffset > 0 ? 1.05f : 0.95f);
+        cam->zoomBy(yOffset > 0 ? 1.05f : 0.95f);
 }

@@ -50,8 +50,8 @@ void FruchtermanReingold::computeAttractiveForces(Graph& g) {
     }
 }
 void FruchtermanReingold::updatePositions(Graph& g) {
-    // const float halfWidth = cfg_.mx / 2.0f;
-    // const float halfHeight = cfg_.my / 2.0f;
+    // const float halfWidth = cfg_.width / 2.0f;
+    // const float halfHeight = cfg_.height / 2.0f;
 
     for (auto& n : g.nodes) {
         float dx = n.dx;
@@ -74,20 +74,20 @@ void FruchtermanReingold::apply(Graph& g) {
 
     const size_t V = g.nodes.size();
 
-    if (V == 0 || cfg_.mx <= 0.0f || cfg_.my <= 0.0f) {
+    if (V == 0 || cfg_.width <= 0.0f || cfg_.height <= 0.0f) {
         return;
     }
-    A_ = cfg_.mx * cfg_.my;
+    A_ = cfg_.width * cfg_.height;
     K_ = cfg_.C * std::sqrt(A_ / static_cast<float>(V));
 
     if (!std::isfinite(K_) || K_ <= 0.0f) {
         return;
     }
 
-    T_ = cfg_.mx / 10.0f;
+    T_ = cfg_.width / 10.0f;
     I_ = 0;
 
-    for (int iter = 0; iter < cfg_.max_iter; ++iter) {
+    for (int iter = 0; iter < cfg_.maxIter; ++iter) {
         g.resetForces();
 
         computeRepulsiveForces(g);

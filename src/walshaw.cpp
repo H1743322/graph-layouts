@@ -9,7 +9,7 @@ void Walshaw::apply(Graph& g) {
     if (V == 0) {
         return;
     }
-    float A = cfg_.mx * cfg_.my;
+    float A = cfg_.width * cfg_.height;
     float K = cfg_.C * std::sqrt(A / static_cast<float>(V));
     float T = K;
     R_ = 20 * K;
@@ -17,7 +17,7 @@ void Walshaw::apply(Graph& g) {
     bool converged = 0;
     int iter = 0;
 
-    while (!converged && iter < cfg_.max_iter) {
+    while (!converged && iter < cfg_.maxIter) {
 
         converged = 1;
         for (size_t i = 0; i < V; i++) {
@@ -42,8 +42,8 @@ void Walshaw::apply(Graph& g) {
             }
 
             // Attractive
-            for (const auto& n_a : g.adj[i]) {
-                const Node& u = g.nodes[n_a.dst];
+            for (const auto& edge : g.adj[i]) {
+                const Node& u = g.nodes[edge.dst];
                 float dx = u.x - v.x;
                 float dy = u.y - v.y;
                 float dist = std::sqrt(dx * dx + dy * dy + EPSILON);

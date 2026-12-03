@@ -3,9 +3,9 @@
 #include "layout.hpp"
 #include <cmath>
 struct FruchtermanReingoldConf {
-    float mx = 800;
-    float my = 600;
-    int max_iter = 500;
+    float width = 800;
+    float height = 600;
+    int maxIter = 500;
     float C = 0.5;
 };
 

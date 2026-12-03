@@ -24,7 +24,7 @@ class UIManager {
     bool showGrid = false;
 
     // Layout
-    int currentLayout = 0;
+    int layoutIdx = 0;
     const char* layoutItems[5] = {"Fruchterman-Reingold", "Harel-Koren", "Walshaw", "Kamada-Kawai", "Eades"};
     FruchtermanReingoldConf fruchtermanConfig;
     HarellKorenConf harelConfig;
@@ -41,8 +41,8 @@ class UIManager {
         "Torus",
     };
 
-    std::string graphPathFolder = "graphs/";
-    int currentGraphSource = 1;
+    std::string graphDirectory = "graphs/";
+    int graphSourceIdx = 1;
     std::vector<std::string> fileNames;
     size_t selectedFileName = 0;
     std::string selectedFilePath;
@@ -50,7 +50,7 @@ class UIManager {
     int gridWidth = 10, gridHeight = 10;
     int sierpinksiDepth = 2;
 
-    void render(Graph& graph, float W, float H) {
+    void render(Graph& graph, float windowWidth, float windowHeight) {
         ImGui::Begin("Graph Controls");
 
         if (ImGui::BeginTabBar("GraphTabs")) {
@@ -65,12 +65,12 @@ class UIManager {
             }
 
             if (ImGui::BeginTabItem("Loader")) {
-                renderGraphLoader(graph, W, H);
+                renderGraphLoader(graph, windowWidth, windowHeight);
                 ImGui::EndTabItem();
             }
 
             if (ImGui::BeginTabItem("Layout")) {
-                renderLayout(graph, W, H);
+                renderLayout(graph, windowWidth, windowHeight);
                 ImGui::EndTabItem();
             }
 
@@ -116,7 +116,7 @@ class UIManager {
 
                 if (ImGui::Selectable(fileNames[i].c_str(), isSelected)) {
                     selectedFileName = i;
-                    selectedFilePath = (std::filesystem::path(graphPathFolder) / fileNames[i]).string();
+                    selectedFilePath = (std::filesystem::path(graphDirectory) / fileNames[i]).string();
                 }
 
                 if (isSelected)
@@ -125,15 +125,15 @@ class UIManager {
             ImGui::EndListBox();
         }
         if (ImGui::Button("Refresh")) {
-            fileNames = LoadFilesNames(graphPathFolder);
+            fileNames = LoadFilesNames(graphDirectory);
         }
     }
-    void renderGraphLoader(Graph& graph, float W, float H) {
+    void renderGraphLoader(Graph& graph, float windowWidth, float windowHeight) {
 
-        ImGui::Combo("Sources Name", &currentGraphSource, graphSources, IM_ARRAYSIZE(graphSources));
-        switch (currentGraphSource) {
+        ImGui::Combo("Sources Name", &graphSourceIdx, graphSources, IM_ARRAYSIZE(graphSources));
+        switch (graphSourceIdx) {
         case 0: {
-            ImGui::InputText("File Path", &graphPathFolder);
+            ImGui::InputText("File Path", &graphDirectory);
             renderFileNames();
             break;
         }
@@ -151,7 +151,7 @@ class UIManager {
         }
         if (ImGui::Button("Load Graph")) {
             graph.clear();
-            switch (currentGraphSource) {
+            switch (graphSourceIdx) {
             case 0:
                 loadGraphPath(graph, selectedFilePath);
                 break;
@@ -165,27 +165,27 @@ class UIManager {
                 buildTorus(graph, gridWidth, gridHeight);
                 break;
             }
-            graph.randomizePos(W, H);
+            graph.randomizePos(windowWidth, windowHeight);
         }
     }
 
-    void renderLayout(Graph& graph, float W, float H) {
+    void renderLayout(Graph& graph, float windowWidth, float windowHeight) {
 
-        ImGui::Combo("Layout Name", &currentLayout, layoutItems, IM_ARRAYSIZE(layoutItems));
+        ImGui::Combo("Layout Name", &layoutIdx, layoutItems, IM_ARRAYSIZE(layoutItems));
 
         if (!initialized) {
-            fruchtermanConfig.mx = W;
-            fruchtermanConfig.my = H;
-            harelConfig.mx = W;
-            harelConfig.my = H;
-            walshawConfig.mx = W;
-            walshawConfig.my = H;
-            kamadaKawaiConfig.mx = W;
-            kamadaKawaiConfig.my = H;
+            fruchtermanConfig.width = windowWidth;
+            fruchtermanConfig.height = windowHeight;
+            harelConfig.width = windowWidth;
+            harelConfig.height = windowHeight;
+            walshawConfig.width = windowWidth;
+            walshawConfig.height = windowHeight;
+            kamadaKawaiConfig.width = windowWidth;
+            kamadaKawaiConfig.height = windowHeight;
             initialized = true;
         }
 
-        switch (currentLayout) {
+        switch (layoutIdx) {
         case 0:
             renderFruchterman();
             break;
@@ -203,7 +203,7 @@ class UIManager {
             break;
         }
 
-        if (currentLayout == 3) {
+        if (layoutIdx == 3) {
             if (ImGui::Button("Init positions")) {
                 KamadaKawai layout(kamadaKawaiConfig);
                 layout.initialize(graph);
@@ -220,45 +220,45 @@ class UIManager {
 
     void renderFruchterman() {
         ImGui::Text("Fruchterman Parameters");
-        ImGui::InputFloat("Width", &fruchtermanConfig.mx);
-        ImGui::InputFloat("Height", &fruchtermanConfig.my);
+        ImGui::InputFloat("Width", &fruchtermanConfig.width);
+        ImGui::InputFloat("Height", &fruchtermanConfig.height);
         ImGui::InputFloat("C", &fruchtermanConfig.C);
-        ImGui::InputInt("Iterations", &fruchtermanConfig.max_iter);
+        ImGui::InputInt("Iterations", &fruchtermanConfig.maxIter);
     }
 
     void renderHarelKoren() {
         ImGui::Text("Harel-Koren Parameters");
-        ImGui::InputFloat("Width", &harelConfig.mx);
-        ImGui::InputFloat("Height", &harelConfig.my);
+        ImGui::InputFloat("Width", &harelConfig.width);
+        ImGui::InputFloat("Height", &harelConfig.height);
         ImGui::InputFloat("K", &harelConfig.K);
         ImGui::InputFloat("Radius", &harelConfig.rad);
         ImGui::InputInt("Ratio", &harelConfig.ratio);
-        ImGui::InputInt("Iterations", &harelConfig.max_iter);
-        ImGui::InputInt("Min Size", &harelConfig.min_size);
+        ImGui::InputInt("Iterations", &harelConfig.maxIter);
+        ImGui::InputInt("Min Size", &harelConfig.minCenter);
     }
 
     void renderWalshaw() {
         ImGui::Text("Walshaw Parameters");
-        ImGui::InputFloat("Width", &walshawConfig.mx);
-        ImGui::InputFloat("Height", &walshawConfig.my);
-        ImGui::SliderInt("Iterations", &walshawConfig.max_iter, 50, 1000);
+        ImGui::InputFloat("Width", &walshawConfig.width);
+        ImGui::InputFloat("Height", &walshawConfig.height);
+        ImGui::SliderInt("Iterations", &walshawConfig.maxIter, 50, 1000);
         ImGui::InputFloat("C", &walshawConfig.C);
         ImGui::InputFloat("Tol", &walshawConfig.tol);
     }
 
     void renderKamadaKawai() {
         ImGui::Text("Kamda-Kawai Parameters");
-        ImGui::InputFloat("Width", &kamadaKawaiConfig.mx);
-        ImGui::InputFloat("Height", &kamadaKawaiConfig.my);
-        ImGui::InputInt("Iterations", &kamadaKawaiConfig.max_iter);
-        ImGui::InputInt("Iterations 2", &kamadaKawaiConfig.max_iter_2);
+        ImGui::InputFloat("Width", &kamadaKawaiConfig.width);
+        ImGui::InputFloat("Height", &kamadaKawaiConfig.height);
+        ImGui::InputInt("Iterations", &kamadaKawaiConfig.maxIter);
+        ImGui::InputInt("Iterations 2", &kamadaKawaiConfig.maxInnerIter);
         ImGui::InputFloat("K", &kamadaKawaiConfig.K);
-        ImGui::InputFloat("Length Mult", &kamadaKawaiConfig.multL);
+        ImGui::InputFloat("Length Mult", &kamadaKawaiConfig.lengthScale);
     }
 
     void renderEades() {
         ImGui::Text("Eades Parameters");
-        ImGui::InputInt("Iterations", &eadesConfig.max_iter);
+        ImGui::InputInt("Iterations", &eadesConfig.maxIter);
         ImGui::InputFloat("C1", &eadesConfig.c1);
         ImGui::InputFloat("C2", &eadesConfig.c2);
         ImGui::InputFloat("C3", &eadesConfig.c3);
@@ -266,7 +266,7 @@ class UIManager {
     }
 
     void resetCurrentLayoutSettings() {
-        switch (currentLayout) {
+        switch (layoutIdx) {
         case 0:
             fruchtermanConfig = {};
             break;
@@ -288,7 +288,7 @@ class UIManager {
     // TODO: Threads
     void applyCurrentLayout(Graph& graph) {
         std::unique_ptr<Layout> layout;
-        switch (currentLayout) {
+        switch (layoutIdx) {
         case 0:
             layout = std::make_unique<FruchtermanReingold>(fruchtermanConfig);
             break;
@@ -306,7 +306,7 @@ class UIManager {
             break;
         }
         if (layout) {
-            const char* name = layoutItems[currentLayout];
+            const char* name = layoutItems[layoutIdx];
             std::println(stderr, "[layout] {} started (vertices={})", name, graph.nodes.size());
             const auto start = std::chrono::steady_clock::now();
             layout->apply(graph);

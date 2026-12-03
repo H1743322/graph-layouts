@@ -93,22 +93,22 @@ inline void loadGraphPath(Graph& g, const std::string& path) {
 }
 
 // Build a grid graph
-inline void buildGrid(Graph& g, int mx, int my) {
-    for (int y = 0; y < my; ++y) {
-        for (int x = 0; x < mx; ++x) {
-            int node = y * mx + x;
-            if (x + 1 < mx)
+inline void buildGrid(Graph& g, int cols, int rows) {
+    for (int y = 0; y < rows; ++y) {
+        for (int x = 0; x < cols; ++x) {
+            int node = y * cols + x;
+            if (x + 1 < cols)
                 g.addEdge(node, node + 1);
-            if (y + 1 < my)
-                g.addEdge(node, node + mx);
+            if (y + 1 < rows)
+                g.addEdge(node, node + cols);
         }
     }
 }
 
 void buildSierpinskiRec(Graph& g, int a, int b, int c, int depth, int& nextNodeId);
 inline void buildSierpinski(Graph& g, int depth) {
-    int node_id = 2;
-    buildSierpinskiRec(g, 0, 1, 2, depth, node_id);
+    int nodeId = 2;
+    buildSierpinskiRec(g, 0, 1, 2, depth, nodeId);
 }
 inline void buildSierpinskiRec(Graph& g, int a, int b, int c, int depth, int& nextNodeId) {
     if (depth == 0) {
@@ -127,17 +127,17 @@ inline void buildSierpinskiRec(Graph& g, int a, int b, int c, int depth, int& ne
     buildSierpinskiRec(g, ca, bc, c, depth - 1, nextNodeId);
 }
 
-inline void buildTorus(Graph& g, int n, int m) {
+inline void buildTorus(Graph& g, int rows, int cols) {
 
-    for (int i = 0; i < n * m; ++i) {
+    for (int i = 0; i < rows * cols; ++i) {
         g.addNode(i);
     }
 
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < m; ++j) {
-            int current = i * m + j;
-            int right = i * m + (j + 1) % m;
-            int down = ((i + 1) % n) * m + j;
+    for (int i = 0; i < rows; ++i) {
+        for (int j = 0; j < cols; ++j) {
+            int current = i * cols + j;
+            int right = i * cols + (j + 1) % cols;
+            int down = ((i + 1) % rows) * cols + j;
 
             g.addEdge(current, right);
             g.addEdge(current, down);

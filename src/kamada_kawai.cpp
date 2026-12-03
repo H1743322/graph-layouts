@@ -12,7 +12,7 @@ void KamadaKawai::initialize(Graph& g) const {
     if (V < 2)
         return;
 
-    const float L0 = std::max(cfg_.mx, cfg_.my) / 2.0f;
+    const float L0 = std::max(cfg_.width, cfg_.height) / 2.0f;
     const float radius = L0 / 2.0f;
     const float angleStep = 2.0f * std::numbers::pi_v<float> / static_cast<float>(V);
 
@@ -28,67 +28,67 @@ void KamadaKawai::apply(Graph& g) {
     if (V < 2)
         return;
 
-    float L0 = std::max(cfg_.mx, cfg_.my) / 2;
+    float L0 = std::max(cfg_.width, cfg_.height) / 2;
     auto dist = g.computeAllPairsShortestPaths();
     computeLAndK(dist, L0, cfg_.K);
-    auto en_i = computeEnergy(g);
+    auto initEn = computeEnergy(g);
 
-    for (int iter = 0; iter < cfg_.max_iter; ++iter) {
+    for (int iter = 0; iter < cfg_.maxIter; ++iter) {
 
         // PERF: dont always copy
         // just return value and index
         auto nodeEnergy = computeEnergyAllNodes(g);
 
-        auto it = std::max_element(nodeEnergy.begin(), nodeEnergy.end());
-        const auto m = static_cast<NodeIndex>(it - nodeEnergy.begin());
+        auto maxEnergyIt = std::max_element(nodeEnergy.begin(), nodeEnergy.end());
+        const auto maxEnergyNode = static_cast<NodeIndex>(maxEnergyIt - nodeEnergy.begin());
 
-        if (*it <= EPSILON) {
+        if (*maxEnergyIt <= EPSILON) {
             break;
         }
 
-        for (int iter_2 = 0; iter_2 < cfg_.max_iter_2; ++iter_2) {
+        for (int innerIter = 0; innerIter < cfg_.maxInnerIter; ++innerIter) {
             float hxx = 0.0f;
             float hyy = 0.0f;
             float hxy = 0.0f;
-            float dx_e = 0.0f;
-            float dy_e = 0.0f;
+            float dxE = 0.0f;
+            float dyE = 0.0f;
             for (size_t i = 0; i < V; ++i) {
-                if (i == m)
+                if (i == maxEnergyNode)
                     continue;
 
-                float dx = g.nodes[m].x - g.nodes[i].x;
-                float dy = g.nodes[m].y - g.nodes[i].y;
+                float dx = g.nodes[maxEnergyNode].x - g.nodes[i].x;
+                float dy = g.nodes[maxEnergyNode].y - g.nodes[i].y;
                 float dx2 = dx * dx;
                 float dy2 = dy * dy;
                 float dist = std::sqrt(dx2 + dy2);
                 dist = std::max(dist, EPSILON);
 
-                float l_mi = L_[m][i];
-                float k_mi = K_[m][i];
+                float lMi = L_[maxEnergyNode][i];
+                float kMi = K_[maxEnergyNode][i];
 
                 float dist3 = dist * dist * dist;
-                hxx += k_mi * (1 - (l_mi * dy2) / dist3);
-                hyy += k_mi * (1 - (l_mi * dx2) / dist3);
-                hxy += k_mi * ((l_mi * dx * dy) / dist3);
+                hxx += kMi * (1 - (lMi * dy2) / dist3);
+                hyy += kMi * (1 - (lMi * dx2) / dist3);
+                hxy += kMi * ((lMi * dx * dy) / dist3);
 
-                dx_e += k_mi * (dx - ((l_mi * dx) / dist));
-                dy_e += k_mi * (dy - ((l_mi * dy) / dist));
+                dxE += kMi * (dx - ((lMi * dx) / dist));
+                dyE += kMi * (dy - ((lMi * dy) / dist));
             }
 
-            if (std::hypot(dx_e, dy_e) <= EPSILON) {
+            if (std::hypot(dxE, dyE) <= EPSILON) {
                 break;
             }
 
             const float det = hxx * hyy - hxy * hxy;
-            const float delta_x = (-dx_e * hyy + dy_e * hxy) / det;
-            const float delta_y = (dx_e * hxy - dy_e * hxx) / det;
+            const float deltaX = (-dxE * hyy + dyE * hxy) / det;
+            const float deltaY = (dxE * hxy - dyE * hxx) / det;
 
-            g.nodes[m].x += delta_x;
-            g.nodes[m].y += delta_y;
+            g.nodes[maxEnergyNode].x += deltaX;
+            g.nodes[maxEnergyNode].y += deltaY;
         }
     }
-    auto en_f = computeEnergy(g);
-    std::println(stderr, "[layout] Kamada-Kawai energy {:.6g} -> {:.6g}", en_i, en_f);
+    auto finalEn = computeEnergy(g);
+    std::println(stderr, "[layout] Kamada-Kawai energy {:.6g} -> {:.6g}", initEn, finalEn);
 }
 
 float KamadaKawai::computeEnergy(Graph& g) {
@@ -117,8 +117,8 @@ std::vector<float> KamadaKawai::computeEnergyAllNodes(Graph& g) {
     std::vector<float> nodeEnergy(V);
     for (size_t m = 0; m < V; ++m) {
         float em = 0.0f;
-        float dx_e = 0.0f;
-        float dy_e = 0.0f;
+        float dxE = 0.0f;
+        float dyE = 0.0f;
         for (size_t i = 0; i < V; ++i) {
             if (m == i) {
                 continue;
@@ -129,12 +129,12 @@ std::vector<float> KamadaKawai::computeEnergyAllNodes(Graph& g) {
             float dist = std::sqrt(dx * dx + dy * dy);
             dist = std::max(dist, EPSILON);
 
-            float l_mi = L_[m][i];
-            float k_mi = K_[m][i];
-            dx_e += k_mi * (dx - ((l_mi * dx) / dist));
-            dy_e += k_mi * (dy - ((l_mi * dy) / dist));
+            float lMi = L_[m][i];
+            float kMi = K_[m][i];
+            dxE += kMi * (dx - ((lMi * dx) / dist));
+            dyE += kMi * (dy - ((lMi * dy) / dist));
         }
-        em = std::sqrt(dx_e * dx_e + dy_e * dy_e);
+        em = std::sqrt(dxE * dxE + dyE * dyE);
         nodeEnergy[m] = em;
     }
     return nodeEnergy;
@@ -160,7 +160,7 @@ void KamadaKawai::computeLAndK(const std::vector<std::vector<float>>& dist, floa
                 K_[i][j] = 0.0f;
             } else {
                 L_[i][j] = L0 * dist[i][j] / maxDist;
-                L_[i][j] *= cfg_.multL;
+                L_[i][j] *= cfg_.lengthScale;
                 K_[i][j] = k / (dist[i][j] * dist[i][j]);
             }
         }

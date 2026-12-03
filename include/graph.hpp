@@ -17,7 +17,7 @@ struct Node {
 struct NodeAdj {
     NodeIndex dst;
     float weight = 1.0f;
-    bool reverse = false;
+    bool isReverseEdge = false;
 };
 
 class Graph {
@@ -32,7 +32,7 @@ class Graph {
 
     std::size_t getEdgeCount() const;
     auto edgesFrom(NodeIndex src) const {
-        return adj[src] | std::views::filter([](const NodeAdj& edge) { return !edge.reverse; });
+        return adj[src] | std::views::filter([](const NodeAdj& edge) { return !edge.isReverseEdge; });
     }
 
     NodeIndex addNode(int id);

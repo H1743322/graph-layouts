@@ -4,7 +4,7 @@
 #include <cmath>
 
 struct EadesConf {
-    int max_iter = 500;
+    int maxIter = 500;
     float c1 = 40.0f;
     float c2 = 50.0f;
     float c3 = 2500.0f;

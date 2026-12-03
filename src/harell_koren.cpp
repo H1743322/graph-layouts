@@ -9,29 +9,29 @@
 
 void HarellKoren::apply(Graph& g) {
     const std::size_t V = g.nodes.size();
-    if (V == 0 || cfg_.min_size <= 0 || cfg_.ratio <= 1 || cfg_.max_iter <= 0) {
+    if (V == 0 || cfg_.minCenter <= 0 || cfg_.ratio <= 1 || cfg_.maxIter <= 0) {
         return;
     }
-    auto curr_size_ = static_cast<std::size_t>(cfg_.min_size);
+    auto centerCount = static_cast<std::size_t>(cfg_.minCenter);
     const auto ratio = static_cast<std::size_t>(cfg_.ratio);
 
-    float L0 = std::max(cfg_.mx, cfg_.my) / 2;
+    float L0 = std::max(cfg_.width, cfg_.height) / 2;
 
     // PERF: not memory optimized
     dist_ = g.computeAllPairsShortestPaths();
     computeLAndK(dist_, L0, cfg_.K);
 
-    while (curr_size_ <= V) {
-        auto centers = kCenters(g, dist_, curr_size_);
+    while (centerCount <= V) {
+        auto centers = kCenters(g, dist_, centerCount);
         float radius = computeRadius(centers, dist_, cfg_.rad);
         localLayout(g, dist_, radius);
 
         // noise(g, centers, dist_, V);
 
-        if (curr_size_ > V / ratio) {
+        if (centerCount > V / ratio) {
             break;
         }
-        curr_size_ *= ratio;
+        centerCount *= ratio;
     }
 }
 
@@ -59,14 +59,14 @@ void HarellKoren::noise(Graph& g, const std::vector<NodeIndex>& centers,
 }
 void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& dist, float radius) {
     const std::size_t V = g.nodes.size();
-    const std::size_t iterationCount = static_cast<std::size_t>(std::max(0, cfg_.max_iter)) * V;
+    const std::size_t iterationCount = static_cast<std::size_t>(std::max(0, cfg_.maxIter)) * V;
     auto neighborhoods = computeKNeighborhoods(g, dist, radius);
 
     BinHeap<NodeEnergy> heap(V);
 
     for (NodeIndex v = 0; v < V; ++v) {
-        auto delta_en = computeDeltaK(g, v, dist, neighborhoods[v]);
-        heap.push(delta_en);
+        auto deltaEn = computeDeltaK(g, v, dist, neighborhoods[v]);
+        heap.push(deltaEn);
     }
 
     for (std::size_t iter = 0; iter < iterationCount; ++iter) {
@@ -76,12 +76,12 @@ void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& d
 
         const auto &top = heap.top();
         const NodeIndex m = top.node;
-        float old_x = g.nodes[m].x;
-        float old_y = g.nodes[m].y;
+        float oldX = g.nodes[m].x;
+        float oldY = g.nodes[m].y;
 
         float hxx = 0.0f, hyy = 0.0f, hxy = 0.0f;
-        float dx_e = top.dx;
-        float dy_e = top.dy;
+        float dxE = top.dx;
+        float dyE = top.dy;
 
         for (NodeIndex i : neighborhoods[m]) {
             if (i == m)
@@ -94,27 +94,27 @@ void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& d
             float d = sqrtf(dx2 + dy2);
             d = std::max(d, EPSILON);
 
-            float l_mi = L_[m][i];
-            float k_mi = K_[m][i];
-            float d_mi = dist[m][i];
+            float lMi = L_[m][i];
+            float kMi = K_[m][i];
+            float dMi = dist[m][i];
 
             float dist3 = d * d * d;
-            hxx += 2 * k_mi * (1 - (l_mi * d_mi * dy2) / dist3);
-            hyy += 2 * k_mi * (1 - (l_mi * d_mi * dx2) / dist3);
-            hxy += 2 * k_mi * l_mi * d_mi * dx * dy / dist3;
+            hxx += 2 * kMi * (1 - (lMi * dMi * dy2) / dist3);
+            hyy += 2 * kMi * (1 - (lMi * dMi * dx2) / dist3);
+            hxy += 2 * kMi * lMi * dMi * dx * dy / dist3;
         }
 
         float det = hxx * hyy - (hxy * hxy);
         det = std::max(std::abs(det), EPSILON);
-        float delta_x = (-dx_e * hyy + dy_e * hxy) / det;
-        float delta_y = (dx_e * hxy - dy_e * hxx) / det;
+        float deltaX = (-dxE * hyy + dyE * hxy) / det;
+        float deltaY = (dxE * hxy - dyE * hxx) / det;
 
-        g.nodes[m].x += delta_x;
-        g.nodes[m].y += delta_y;
+        g.nodes[m].x += deltaX;
+        g.nodes[m].y += deltaY;
 
-        auto node_m = heap.get(m);
-        node_m.dx = 0.0f;
-        node_m.dy = 0.0f;
+        auto nodeM = heap.get(m);
+        nodeM.dx = 0.0f;
+        nodeM.dy = 0.0f;
 
         auto computeContribution = [&](float dx, float dy, float k, float l,
                                        float d) -> std::pair<float, float> {
@@ -128,41 +128,41 @@ void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& d
             if (u == m)
                 continue;
 
-            auto node_u = heap.get(u);
+            auto nodeU = heap.get(u);
 
-            float k_um = K_[u][m];
-            float l_um = L_[u][m];
-            float d_um = dist[u][m];
+            float kUm = K_[u][m];
+            float lUm = L_[u][m];
+            float dUm = dist[u][m];
 
-            auto [dx_old_u, dy_old_u] =
-                computeContribution(g.nodes[u].x - old_x, g.nodes[u].y - old_y, k_um, l_um, d_um);
-            node_u.dx -= dx_old_u;
-            node_u.dy -= dy_old_u;
+            auto [dxOldU, dyOldU] =
+                computeContribution(g.nodes[u].x - oldX, g.nodes[u].y - oldY, kUm, lUm, dUm);
+            nodeU.dx -= dxOldU;
+            nodeU.dy -= dyOldU;
 
-            auto [dx_new_u, dy_new_u] = computeContribution(g.nodes[u].x - g.nodes[m].x,
-                                                            g.nodes[u].y - g.nodes[m].y, k_um, l_um, d_um);
-            node_u.dx += dx_new_u;
-            node_u.dy += dy_new_u;
+            auto [dxNewU, dyNewU] = computeContribution(g.nodes[u].x - g.nodes[m].x,
+                                                            g.nodes[u].y - g.nodes[m].y, kUm, lUm, dUm);
+            nodeU.dx += dxNewU;
+            nodeU.dy += dyNewU;
 
-            node_u.energy = sqrtf(node_u.dx * node_u.dx + node_u.dy * node_u.dy);
-            node_u.node = u;
-            heap.update(u, node_u);
+            nodeU.energy = sqrtf(nodeU.dx * nodeU.dx + nodeU.dy * nodeU.dy);
+            nodeU.node = u;
+            heap.update(u, nodeU);
 
-            auto [dx_m, dy_m] = computeContribution(g.nodes[m].x - g.nodes[u].x, g.nodes[m].y - g.nodes[u].y,
+            auto [dxM, dyM] = computeContribution(g.nodes[m].x - g.nodes[u].x, g.nodes[m].y - g.nodes[u].y,
                                                     K_[m][u], L_[m][u], dist[m][u]);
-            node_m.dx += dx_m;
-            node_m.dy += dy_m;
+            nodeM.dx += dxM;
+            nodeM.dy += dyM;
         }
 
-        node_m.energy = sqrtf(node_m.dx * node_m.dx + node_m.dy * node_m.dy);
-        heap.update(m, node_m);
+        nodeM.energy = sqrtf(nodeM.dx * nodeM.dx + nodeM.dy * nodeM.dy);
+        heap.update(m, nodeM);
     }
 }
 NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIndex v, const std::vector<std::vector<float>>& dist,
                                       const std::vector<NodeIndex>& neighborhood) {
 
-    float dx_e = 0.0f;
-    float dy_e = 0.0f;
+    float dxE = 0.0f;
+    float dyE = 0.0f;
     for (NodeIndex u : neighborhood) {
         if (u == v)
             continue;
@@ -172,16 +172,16 @@ NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIndex v, const std::ve
         float d = sqrtf(dx * dx + dy * dy);
         d = std::max(d, EPSILON);
 
-        float l_vu = L_[v][u];
-        float k_vu = K_[v][u];
-        float d_vu = dist[v][u];
+        float lVu = L_[v][u];
+        float kVu = K_[v][u];
+        float dVu = dist[v][u];
 
-        dx_e += 2 * k_vu * dx * (1 - (l_vu * d_vu) / d);
-        dy_e += 2 * k_vu * dy * (1 - (l_vu * d_vu) / d);
+        dxE += 2 * kVu * dx * (1 - (lVu * dVu) / d);
+        dyE += 2 * kVu * dy * (1 - (lVu * dVu) / d);
     }
-    auto delta = sqrtf(dx_e * dx_e + dy_e * dy_e);
-    auto node_en = NodeEnergy{delta, dx_e, dy_e, v};
-    return node_en;
+    auto delta = sqrtf(dxE * dxE + dyE * dyE);
+    auto nodeEn = NodeEnergy{delta, dxE, dyE, v};
+    return nodeEn;
 }
 
 std::vector<std::vector<NodeIndex>>
@@ -208,32 +208,32 @@ std::vector<NodeIndex> HarellKoren::kCenters(const Graph& g, const std::vector<s
     std::vector<NodeIndex> centers;
     centers.reserve(k);
 
-    std::vector<float> dist_min(n, std::numeric_limits<float>::max());
+    std::vector<float> distMin(n, std::numeric_limits<float>::max());
 
     centers.push_back(0);
     for (NodeIndex i = 0; i < n; ++i)
-        dist_min[i] = dist[i][0];
+        distMin[i] = dist[i][0];
 
     while (centers.size() < k) {
-        std::optional<NodeIndex> n_far;
-        float dist_max = -std::numeric_limits<float>::infinity();
+        std::optional<NodeIndex> farNode;
+        float distMax = -std::numeric_limits<float>::infinity();
 
         for (NodeIndex i = 0; i < n; ++i) {
             if (std::find(centers.begin(), centers.end(), i) != centers.end())
                 continue;
 
-            dist_min[i] = std::min(dist_min[i], dist[i][centers.back()]);
+            distMin[i] = std::min(distMin[i], dist[i][centers.back()]);
 
-            if (dist_min[i] > dist_max) {
-                dist_max = dist_min[i];
-                n_far = i;
+            if (distMin[i] > distMax) {
+                distMax = distMin[i];
+                farNode = i;
             }
         }
 
-        if (!n_far) {
+        if (!farNode) {
             break;
         }
-        centers.push_back(*n_far);
+        centers.push_back(*farNode);
     }
 
     return centers;
@@ -264,7 +264,7 @@ void HarellKoren::computeLAndK(const std::vector<std::vector<float>>& dist, floa
 }
 
 float HarellKoren::computeRadius(const std::vector<NodeIndex>& centers, const std::vector<std::vector<float>>& dist,
-                                 float Rad) {
+                                 float rad) {
     float radius = 0.0f;
     for (size_t i = 0; i < centers.size(); ++i) {
         float minDist = std::numeric_limits<float>::max();
@@ -274,7 +274,7 @@ float HarellKoren::computeRadius(const std::vector<NodeIndex>& centers, const st
             minDist = std::min(minDist, dist[centers[i]][centers[j]]);
         }
         // FIX
-        radius = std::max(radius, float(minDist) * Rad);
+        radius = std::max(radius, float(minDist) * rad);
     }
     return radius;
 }
@@ -286,8 +286,8 @@ HarellKoren::computeEnergyDeltaAllNodes(Graph& g, const std::vector<std::vector<
     std::vector<float> nodeEnergy(V);
     for (NodeIndex m = 0; m < V; ++m) {
         float em = 0.0f;
-        float dx_e = 0.0f;
-        float dy_e = 0.0f;
+        float dxE = 0.0f;
+        float dyE = 0.0f;
         for (NodeIndex i : neighborhoods[m]) {
             if (m == i) {
                 continue;
@@ -298,14 +298,14 @@ HarellKoren::computeEnergyDeltaAllNodes(Graph& g, const std::vector<std::vector<
             float dist = sqrtf(dx * dx + dy * dy);
             dist = std::max(dist, EPSILON);
 
-            float l_mi = L_[m][i];
-            float k_mi = K_[m][i];
-            float d_mi = d[m][i];
+            float lMi = L_[m][i];
+            float kMi = K_[m][i];
+            float dMi = d[m][i];
 
-            dx_e += 2 * k_mi * dx * (1 - (l_mi * d_mi) / dist);
-            dy_e += 2 * k_mi * dy * (1 - (l_mi * d_mi) / dist);
+            dxE += 2 * kMi * dx * (1 - (lMi * dMi) / dist);
+            dyE += 2 * kMi * dy * (1 - (lMi * dMi) / dist);
         }
-        em = sqrtf(dx_e * dx_e + dy_e * dy_e);
+        em = sqrtf(dxE * dxE + dyE * dyE);
         nodeEnergy[m] = em;
     }
     return nodeEnergy;

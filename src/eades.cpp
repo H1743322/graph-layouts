@@ -21,7 +21,7 @@ void Eades::apply(Graph& g) {
         }
     }
 
-    for (int iter = 0; iter < cfg_.max_iter; ++iter) {
+    for (int iter = 0; iter < cfg_.maxIter; ++iter) {
         g.resetForces();
 
         // Repulsive forces

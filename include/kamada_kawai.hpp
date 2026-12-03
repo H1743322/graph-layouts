@@ -3,12 +3,12 @@
 #include "layout.hpp"
 #include <cmath>
 struct KamadaKawaiConf {
-    float mx = 800;
-    float my = 600;
-    int max_iter = 500;
-    int max_iter_2 = 100;
+    float width = 800;
+    float height = 600;
+    int maxIter = 500;
+    int maxInnerIter = 100;
     float K = 1.0f;
-    float multL = 1.0f;
+    float lengthScale = 1.0f;
 };
 
 class KamadaKawai : public Layout {

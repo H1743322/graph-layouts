@@ -6,20 +6,20 @@
 Render::Render(Graph* g) : graph_(g) {}
 
 void Render::setWindowSize(float w, float h) {
-    w_ = w;
-    h_ = h;
+    viewportWidth_ = w;
+    viewportHeight_ = h;
     glViewport(0, 0, (GLsizei)w, (GLsizei)h);
 }
 
 void Render::applyCameraTransform(const Camera2D& camera) {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0.0f, w_, 0.0f, h_, -1.0f, 1.0f);
+    glOrtho(0.0f, viewportWidth_, 0.0f, viewportHeight_, -1.0f, 1.0f);
 
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 
-    glTranslatef(w_ * 0.5f, h_ * 0.5f, 0.0f);
+    glTranslatef(viewportWidth_ * 0.5f, viewportHeight_ * 0.5f, 0.0f);
     glScalef(camera.zoom, camera.zoom, 1.0f);
     glTranslatef(-camera.x, -camera.y, 0.0f);
 }
@@ -27,8 +27,8 @@ void Render::applyCameraTransform(const Camera2D& camera) {
 void Render::renderGrid(const Camera2D& camera) {
     const double zoom = camera.zoom;
     const double spacing = std::exp2(std::ceil(std::log2(64.0 / zoom))) * zoom;
-    const double originX = w_ * 0.5 - camera.x * zoom;
-    const double originY = h_ * 0.5 - camera.y * zoom;
+    const double originX = viewportWidth_ * 0.5 - camera.x * zoom;
+    const double originY = viewportHeight_ * 0.5 - camera.y * zoom;
 
     glPushMatrix();
     glLoadIdentity();
@@ -36,13 +36,13 @@ void Render::renderGrid(const Camera2D& camera) {
     glColor3f(0.17f, 0.18f, 0.19f);
     glBegin(GL_LINES);
 
-    for (double x = std::fmod(originX, spacing); x < w_; x += spacing) {
+    for (double x = std::fmod(originX, spacing); x < viewportWidth_; x += spacing) {
         glVertex2d(x, 0.0);
-        glVertex2d(x, h_);
+        glVertex2d(x, viewportHeight_);
     }
-    for (double y = std::fmod(originY, spacing); y < h_; y += spacing) {
+    for (double y = std::fmod(originY, spacing); y < viewportHeight_; y += spacing) {
         glVertex2d(0.0, y);
-        glVertex2d(w_, y);
+        glVertex2d(viewportWidth_, y);
     }
 
     glEnd();

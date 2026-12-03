@@ -3,12 +3,12 @@
 #include "layout.hpp"
 
 struct HarellKorenConf {
-    float mx = 800.0f;
-    float my = 600.0f;
-    int max_iter = 4;
+    float width = 800.0f;
+    float height = 600.0f;
+    int maxIter = 4;
     float rad = 7.0f;
     int ratio = 3;
-    int min_size = 10;
+    int minCenter = 10;
     float K = 1.0f;
 };
 
@@ -39,7 +39,7 @@ class HarellKoren : public Layout {
     void computeLAndK(const std::vector<std::vector<float>>& dist, float L0, float k);
 
     float computeRadius(const std::vector<NodeIndex>& centers, const std::vector<std::vector<float>>& dist,
-                        float Rad);
+                        float rad);
 
     void localLayout(Graph& g, const std::vector<std::vector<float>>& dist, float radius);
 

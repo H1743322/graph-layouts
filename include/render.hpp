@@ -17,6 +17,6 @@ class Render {
 
   private:
     Graph* graph_;
-    float w_ = 1.0f;
-    float h_ = 1.0f;
+    float viewportWidth_ = 1.0f;
+    float viewportHeight_ = 1.0f;
 };

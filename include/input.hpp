@@ -4,4 +4,4 @@
 
 void handleCameraInput(Camera2D &cam, GLFWwindow *window, float deltaTime);
 void handleMouseCamera(Camera2D &cam, GLFWwindow *window);
-void scrollCallback(GLFWwindow *window, double xoffset, double yoffset);
+void scrollCallback(GLFWwindow *window, double xOffset, double yOffset);
