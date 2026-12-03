@@ -2,10 +2,10 @@
 #include <cstddef>
 #include <cstdlib>
 #include <ctime>
+#include <ranges>
 #include <unordered_map>
 #include <vector>
 
-struct Edge;
 struct Node {
     int id;
     float x = 0, y = 0;
@@ -15,6 +15,7 @@ struct Node {
 struct NodeAdj {
     int dst;
     float weight = 1.0f;
+    bool reverse = false;
 };
 
 class Graph {
@@ -27,7 +28,11 @@ class Graph {
 
     Graph(bool directed = false) : directed(directed) {}
 
-    size_t getEdgeCount();
+    size_t getEdgeCount() const;
+    auto edgesFrom(size_t src) const {
+        return adj[src] | std::views::filter([](const NodeAdj& edge) { return !edge.reverse; });
+    }
+
     size_t addNode(const int id);
     void addEdge(const int src, const int dest, float weight = 1.0f);
     std::vector<int> getNeighbords(const int n);

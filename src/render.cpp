@@ -29,14 +29,12 @@ void Render::renderEdges() {
     glColor3f(1.f, 1.f, 1.f);
     glBegin(GL_LINES);
 
-    for (size_t i = 0; i < graph_->adj.size(); ++i) {
+    for (size_t i = 0; i < graph_->nodes.size(); ++i) {
         const auto& src = graph_->nodes[i];
-        for (const auto& e : graph_->adj[i]) {
-            if (i <= e.dst) {
-                const auto& dst = graph_->nodes[e.dst];
-                glVertex2f(src.x, src.y);
-                glVertex2f(dst.x, dst.y);
-            }
+        for (const auto& edge : graph_->edgesFrom(i)) {
+            const auto& dst = graph_->nodes[edge.dst];
+            glVertex2f(src.x, src.y);
+            glVertex2f(dst.x, dst.y);
         }
     }
 

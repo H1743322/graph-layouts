@@ -1,4 +1,5 @@
 #include "graph.hpp"
+#include <algorithm>
 #include <iostream>
 #include <queue>
 #include <random>
@@ -22,9 +23,15 @@ void Graph::addEdge(int src, int dest, float weight) {
     int src_idx = addNode(src);
     int dest_idx = addNode(dest);
 
-    adj[src_idx].emplace_back(NodeAdj{dest_idx, weight});
+    auto& reverse = adj[dest_idx];
+    const size_t slots = src_idx == dest_idx ? 2 : 1;
+    if (!directed && reverse.capacity() - reverse.size() < slots) {
+        reverse.reserve(reverse.size() + std::max(reverse.size(), slots));
+    }
+
+    adj[src_idx].push_back({dest_idx, weight});
     if (!directed) {
-        adj[dest_idx].emplace_back(NodeAdj{src_idx, weight});
+        reverse.push_back({src_idx, weight, true});
     }
 }
 
@@ -37,12 +44,12 @@ std::vector<int> Graph::getNeighbords(const int n) {
     }
     return neighbord;
 }
-size_t Graph::getEdgeCount() {
+size_t Graph::getEdgeCount() const {
     size_t count = 0;
-    for (const auto& n : adj) {
-        count += n.size();
+    for (const auto& neighbors : adj) {
+        count += neighbors.size();
     }
-    return count;
+    return directed ? count : count / 2;
 }
 
 void Graph::print() {
