@@ -175,8 +175,6 @@ class UIManager {
             walshawConfig.my = H;
             kamadaKawaiConfig.mx = W;
             kamadaKawaiConfig.my = H;
-            eadesConfig.mx = W;
-            eadesConfig.my = H;
             initialized = true;
         }
 
@@ -243,8 +241,6 @@ class UIManager {
 
     void renderEades() {
         ImGui::Text("Eades Parameters");
-        ImGui::InputFloat("Width", &eadesConfig.mx);
-        ImGui::InputFloat("Height", &eadesConfig.my);
         ImGui::InputInt("Iterations", &eadesConfig.max_iter);
         ImGui::InputFloat("C1", &eadesConfig.c1);
         ImGui::InputFloat("C2", &eadesConfig.c2);

@@ -12,7 +12,7 @@ struct FruchtermanReingoldConf {
 class FruchtermanReingold : public Layout {
 
   private:
-    const FruchtermanReingoldConf& cfg_;
+    FruchtermanReingoldConf cfg_;
     float A_;
     float K_;
     float T_;

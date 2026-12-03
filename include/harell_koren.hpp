@@ -23,7 +23,7 @@ struct NodeEnergy {
 class HarellKoren : public Layout {
 
   private:
-    const HarellKorenConf& cfg_;
+    HarellKorenConf cfg_;
 
     std::vector<NodeIndex> centers_;
     std::vector<std::vector<float>> dist_;

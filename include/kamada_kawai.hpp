@@ -14,7 +14,7 @@ struct KamadaKawaiConf {
 class KamadaKawai : public Layout {
 
   private:
-    const KamadaKawaiConf& cfg_;
+    KamadaKawaiConf cfg_;
 
     std::vector<std::vector<float>> L_;
     std::vector<std::vector<float>> K_;

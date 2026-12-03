@@ -4,8 +4,8 @@
 #include <cmath>
 
 struct WalshawConf {
-    float mx;
-    float my;
+    float mx = 800.0f;
+    float my = 600.0f;
     int max_iter = 100;
     float C = 1;
     float tol = 0.01f;

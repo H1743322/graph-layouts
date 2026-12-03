@@ -4,8 +4,6 @@
 #include <cmath>
 
 struct EadesConf {
-    float mx = 800;
-    float my = 600;
     int max_iter = 5000;
     float c1 = 2.0f;
     float c2 = 100.0f;
@@ -16,7 +14,7 @@ struct EadesConf {
 class Eades : public Layout {
 
   private:
-    const EadesConf& cfg_;
+    EadesConf cfg_;
 
     float repelForce(float d);
     float attractForce(float d);
