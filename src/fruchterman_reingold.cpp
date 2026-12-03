@@ -34,7 +34,7 @@ void FruchtermanReingold::computeAttractiveForces(Graph& g) {
     for (size_t i = 0; i < V; ++i) {
         Node& src = g.nodes[i];
         for (const auto& e : g.adj[i]) {
-            Node& dst = g.nodes[e.dst];
+            const Node& dst = g.nodes[e.dst];
 
             float dx = src.x - dst.x;
             float dy = src.y - dst.y;
@@ -47,14 +47,13 @@ void FruchtermanReingold::computeAttractiveForces(Graph& g) {
 
             src.dx -= fx;
             src.dy -= fy;
-            if (!g.directed) {
-                dst.dx += fx;
-                dst.dy += fy;
-            }
         }
     }
 }
 void FruchtermanReingold::updatePositions(Graph& g) {
+    // const float halfWidth = cfg_.mx / 2.0f;
+    // const float halfHeight = cfg_.my / 2.0f;
+
     for (auto& n : g.nodes) {
         float dx = n.dx;
         float dy = n.dy;
@@ -67,8 +66,8 @@ void FruchtermanReingold::updatePositions(Graph& g) {
             n.y += (dy / disp) * move;
         }
 
-        // n.x = std::clamp(n.x, -mx_ / 2.0f, mx_ / 2.0f);
-        // n.y = std::clamp(n.y, -my_ / 2.0f, my_ / 2.0f);
+        // n.x = std::clamp(n.x, -halfWidth, halfWidth);
+        // n.y = std::clamp(n.y, -halfHeight, halfHeight);
     }
 }
 
@@ -76,11 +75,17 @@ void FruchtermanReingold::apply(Graph& g) {
 
     std::clog << ">> Computing Fruchterman Reingold\n";
     const size_t V = g.nodes.size();
-    if (V == 0) {
+
+    if (V == 0 || cfg_.mx <= 0.0f || cfg_.my <= 0.0f) {
         return;
     }
     A_ = cfg_.mx * cfg_.my;
     K_ = cfg_.C * std::sqrt(A_ / static_cast<float>(V));
+
+    if (!std::isfinite(K_) || K_ <= 0.0f) {
+        return;
+    }
+
     T_ = cfg_.mx / 10.0f;
     I_ = 0;
 
