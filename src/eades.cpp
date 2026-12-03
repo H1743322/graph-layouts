@@ -3,16 +3,42 @@
 #include "graph.hpp"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 void Eades::apply(Graph& g) {
     auto V = g.nodes.size();
+
+    std::vector<NodeIndex> adjacent(V, V);
+    std::vector<std::vector<NodeIndex>> incoming;
+
+    if (g.directed) {
+        incoming.resize(V);
+
+        for (NodeIndex i = 0; i < V; ++i) {
+            for (const auto& e : g.adj[i]) {
+                incoming[e.dst].push_back(i);
+            }
+        }
+    }
 
     for (int iter = 0; iter < cfg_.max_iter; ++iter) {
         g.resetForces();
 
         // Repulsive forces
         for (size_t i = 0; i < V; ++i) {
+
+            for (const auto& e : g.adj[i]) {
+                adjacent[e.dst] = i;
+            }
+            if (g.directed) {
+                for (NodeIndex j : incoming[i]) {
+                    adjacent[j] = i;
+                }
+            }
             for (size_t j = i + 1; j < V; ++j) {
+                if (adjacent[j] == i) {
+                    continue;
+                }
                 Node& vi = g.nodes[i];
                 Node& vj = g.nodes[j];
 
@@ -35,7 +61,7 @@ void Eades::apply(Graph& g) {
             // Attractive forces
             for (const auto& e : g.adj[i]) {
                 Node& src = g.nodes[i];
-                Node& dst = g.nodes[e.dst];
+                const Node& dst = g.nodes[e.dst];
 
                 float dx = src.x - dst.x;
                 float dy = src.y - dst.y;
@@ -49,10 +75,6 @@ void Eades::apply(Graph& g) {
 
                 src.dx -= fx;
                 src.dy -= fy;
-                if (!g.directed) {
-                    dst.dx += fx;
-                    dst.dy += fy;
-                }
             }
         }
 
