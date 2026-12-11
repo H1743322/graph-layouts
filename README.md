@@ -10,6 +10,8 @@ Implementation of graph layout algorithms and a minimal GUI used to visualize la
 - [x] Eades
 - [x] Harel-Koren
 - [ ] Walshaw
+- [ ] High-Dimensional Embedding (HDE)
+- [ ] Yifan Hu
 
 ## Build & Run
 

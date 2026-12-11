@@ -33,7 +33,7 @@ void Walshaw::apply(Graph& g) {
 
                 const Vec2 delta = g.nodes[j].pos - pos;
                 const float dist = std::sqrt(delta.lengthSquared() + EPSILON);
-                force += (delta / dist) * fr(dist, 1.0f, K, cfg_.C);
+                force += (delta / dist) * fr(dist, 1.0f, cfg_.C, K);
             }
 
             // Attractive
