@@ -66,7 +66,7 @@ UiAction UIManager::render(std::size_t nodeCount, std::size_t edgeCount,
         if (ImGui::BeginTabBar("GraphTabs")) {
 
             if (ImGui::BeginTabItem("View")) {
-                renderView();
+                action = renderView();
                 ImGui::EndTabItem();
             }
 
@@ -88,11 +88,13 @@ UiAction UIManager::render(std::size_t nodeCount, std::size_t edgeCount,
     return action;
 }
 
-void UIManager::renderView() {
+UiAction UIManager::renderView() {
     ImGui::SliderFloat("Node Size", &renderOptions_.nodeSize, 0.0f, 100.0f);
     ImGui::Separator();
     ImGui::Checkbox("Show Origin", &renderOptions_.showOrigin);
     ImGui::Checkbox("Show Grid", &renderOptions_.showGrid);
+    ImGui::Separator();
+    return ImGui::Checkbox("VSync", &vsyncEnabled_) ? UiAction::SetVSync : UiAction::None;
 }
 
 void UIManager::refreshFileNames() {

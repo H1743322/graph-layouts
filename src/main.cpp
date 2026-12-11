@@ -24,6 +24,9 @@ handleUiAction(UiAction action, const UIManager& ui, Graph& graph, Render& rende
     switch (action) {
     case UiAction::None:
         return {};
+    case UiAction::SetVSync:
+        glfwSwapInterval(ui.vsyncEnabled() ? 1 : 0);
+        return {};
     case UiAction::LoadGraph: {
         auto loaded = loadGraph(ui.graphLoadSettings(), graph.directed, windowWidth, windowHeight);
         if (!loaded) {

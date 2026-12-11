@@ -1,6 +1,7 @@
 #pragma once
 
 #include "graph.hpp"
+#include <algorithm>
 #include <cstdio>
 #include <expected>
 #include <filesystem>
@@ -10,6 +11,9 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <tuple>
+#include <unordered_set>
+#include <vector>
 
 inline std::expected<void, std::string> loadSotch(Graph& g, const std::string& path) {
     std::ifstream file(path);
@@ -17,33 +21,65 @@ inline std::expected<void, std::string> loadSotch(Graph& g, const std::string& p
         return std::unexpected("Failed to open " + path);
     }
 
-    int numNodes, numEdges;
-    if (!(file >> numNodes >> numEdges) || numNodes < 0 || numEdges < 0) {
+    std::string line;
+    std::getline(file >> std::ws, line);
+    std::istringstream header(line);
+    int numNodes, numArcs;
+    if (!(header >> numNodes >> numArcs) || numNodes < 0 || numArcs < 0 ||
+        !(header >> std::ws).eof()) {
         return std::unexpected("Invalid .src header in " + path);
     }
-    std::string line;
-    std::getline(file, line);
 
+    std::vector<int> nodeIds;
+    std::unordered_set<int> declaredNodes;
+    using Arc = std::tuple<int, int, int>; // source, destination, weight
+    std::vector<Arc> forward, reverse;
+    int arcsRead = 0;
     while (std::getline(file, line)) {
-        if (line.empty())
+        std::istringstream record(line);
+        if ((record >> std::ws).eof())
             continue;
-        std::istringstream ss(line);
-
-        int nodeId;
-        ss >> nodeId;
-
-        int weight, neighbor;
-
-        if (!(ss >> weight >> neighbor))
-            continue;
-
-        while (ss >> weight >> neighbor) {
-            g.addEdge(nodeId, neighbor, weight);
+        int nodeId, nodeWeight, degree;
+        if (!(record >> nodeId >> nodeWeight >> degree) || degree < 0 ||
+            degree > numArcs - arcsRead || !declaredNodes.insert(nodeId).second ||
+            declaredNodes.size() > static_cast<std::size_t>(numNodes)) {
+            return std::unexpected("Invalid .src vertex record in " + path);
         }
+        nodeIds.push_back(nodeId);
+        for (int i = 0; i < degree; ++i) {
+            int weight, neighbor;
+            if (!(record >> weight >> neighbor) || weight < 0)
+                return std::unexpected("Invalid .src adjacency record in " + path);
+            if (g.directed || nodeId <= neighbor)
+                forward.emplace_back(nodeId, neighbor, weight);
+            if (!g.directed && nodeId >= neighbor)
+                reverse.emplace_back(neighbor, nodeId, weight);
+        }
+        if (!(record >> std::ws).eof()) {
+            return std::unexpected("Unexpected data after .src vertex in " + path);
+        }
+        arcsRead += degree;
     }
     if (file.bad()) {
         return std::unexpected("Failed to read " + path);
     }
+    if (nodeIds.size() != static_cast<std::size_t>(numNodes) || arcsRead != numArcs)
+        return std::unexpected("Vertex or arc count differs from .src header in " + path);
+
+    if (!g.directed) {
+        std::ranges::sort(forward);
+        std::ranges::sort(reverse);
+        if (forward != reverse)
+            return std::unexpected("Unmatched reciprocal .src adjacency in " + path);
+    }
+    for (const auto& [source, destination, weight] : forward) {
+        if (!declaredNodes.contains(destination))
+            return std::unexpected("Undeclared .src neighbor in " + path);
+    }
+    for (int id : nodeIds)
+        g.addNode(id);
+    for (const auto& [source, destination, weight] : forward)
+        g.addEdge(source, destination, static_cast<float>(weight));
     return {};
 }
 inline std::expected<void, std::string> loadMtx(Graph& g, const std::string& path) {
