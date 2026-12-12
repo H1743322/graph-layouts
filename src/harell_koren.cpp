@@ -1,7 +1,7 @@
 #include "harell_koren.hpp"
 #include "bin_heap.hpp"
+#include "stopwatch.hpp"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -15,18 +15,17 @@ void HarellKoren::apply(Graph& g) {
     if (V == 0 || cfg_.minCenter <= 0 || cfg_.ratio <= 1 || cfg_.maxIter <= 0) {
         return;
     }
-    const auto overallStart = std::chrono::steady_clock::now();
+    const Stopwatch overallTimer;
     auto centerCount = std::min(static_cast<std::size_t>(cfg_.minCenter), V);
     const auto ratio = static_cast<std::size_t>(cfg_.ratio);
 
     float L0 = std::max(cfg_.width, cfg_.height) / 2;
 
-    const auto apspStart = std::chrono::steady_clock::now();
+    const Stopwatch apspTimer;
     // PERF: not memory optimized
     const auto dist = g.computeAllPairsShortestPaths();
 
-    const double apspSeconds =
-        std::chrono::duration<double>(std::chrono::steady_clock::now() - apspStart).count();
+    const double apspSeconds = apspTimer.seconds();
     computeLAndK(dist, L0);
 
     double beautificationSeconds = 0.0;
@@ -34,11 +33,9 @@ void HarellKoren::apply(Graph& g) {
     while (true) {
         auto centers = kCenters(g, dist, centerCount);
         float radius = computeRadius(centers, dist, cfg_.rad);
-        const auto beautificationStart = std::chrono::steady_clock::now();
+        const Stopwatch beautificationTimer;
         localLayout(g, centers, dist, radius);
-        beautificationSeconds +=
-            std::chrono::duration<double>(std::chrono::steady_clock::now() - beautificationStart)
-                .count();
+        beautificationSeconds += beautificationTimer.seconds();
 
         placeAroundCenters(g, centers, dist);
 
@@ -48,12 +45,10 @@ void HarellKoren::apply(Graph& g) {
         centerCount = centerCount > V / ratio ? V : centerCount * ratio;
     }
 
-    const double overallSeconds =
-        std::chrono::duration<double>(std::chrono::steady_clock::now() - overallStart).count();
     std::println(stderr,
                  "[layout] Harel-Koren timings: APSP={:.6f}s | "
                  "Beautification={:.6f}s | Overall={:.6f}s",
-                 apspSeconds, beautificationSeconds, overallSeconds);
+                 apspSeconds, beautificationSeconds, overallTimer.seconds());
 }
 
 void HarellKoren::placeAroundCenters(Graph& g, const std::vector<NodeIdx>& centers,

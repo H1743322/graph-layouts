@@ -1,6 +1,6 @@
 #include "graph_actions.hpp"
 #include "graph_loader.hpp"
-#include <chrono>
+#include "stopwatch.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <iterator>
@@ -66,7 +66,7 @@ std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings&
     const char* name = layoutNames[idx];
     std::println(stderr, "[layout] {} started (vertices={}, edges={})", name, graph.nodes.size(),
                  graph.getEdgeCount());
-    const auto start = std::chrono::steady_clock::now();
+    const Stopwatch timer;
 
     switch (settings.kind) {
     case LayoutKind::FruchtermanReingold:
@@ -86,8 +86,6 @@ std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings&
         break;
     }
 
-    const double elapsedSeconds = std::chrono::duration<double>(
-        std::chrono::steady_clock::now() - start).count();
-    std::println(stderr, "[layout] {} finished in {:.6f}s", name, elapsedSeconds);
+    std::println(stderr, "[layout] {} finished in {:.6f}s", name, timer.seconds());
     return {};
 }
