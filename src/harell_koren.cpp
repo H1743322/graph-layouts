@@ -94,16 +94,15 @@ void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& d
 
             const float lMi = L_[m][i];
             const float kMi = K_[m][i];
-            float dMi = dist[m][i];
 
             float dist3 = d * d * d;
-            hxx += 2 * kMi * (1 - (lMi * dMi * dy2) / dist3);
-            hyy += 2 * kMi * (1 - (lMi * dMi * dx2) / dist3);
-            hxy += 2 * kMi * lMi * dMi * dx * dy / dist3;
+            hxx += 2 * kMi * (1 - (lMi * dy2) / dist3);
+            hyy += 2 * kMi * (1 - (lMi * dx2) / dist3);
+            hxy += 2 * kMi * lMi * dx * dy / dist3;
         }
 
         float det = hxx * hyy - (hxy * hxy);
-        det = std::max(std::abs(det), EPSILON);
+        det = std::copysign(std::max(std::abs(det), EPSILON), det);
         float deltaX = (-dxE * hyy + dyE * hxy) / det;
         float deltaY = (dxE * hxy - dyE * hxx) / det;
 
@@ -112,9 +111,9 @@ void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& d
         auto nodeM = top;
         nodeM.gradient = {};
 
-        auto computeContribution = [](Vec2 delta, float stiffness, float length, float graphDistance) {
+        auto computeContribution = [](Vec2 delta, float stiffness, float length) {
             const float dist = std::max(std::sqrt(delta.lengthSquared()), EPSILON);
-            const float factor = 2.0f * stiffness * (1.0f - (length * graphDistance) / dist);
+            const float factor = 2.0f * stiffness * (1.0f - length / dist);
             return delta * factor;
         };
 
@@ -127,21 +126,20 @@ void HarellKoren::localLayout(Graph& g, const std::vector<std::vector<float>>& d
             const Vec2 neighbor = g.nodes[u].pos;
             const float stiffness = K_[u][m];
             const float length = L_[u][m];
-            const float graphDistance = dist[u][m];
-            nodeU.gradient -= computeContribution(neighbor - oldPos, stiffness, length, graphDistance);
-            nodeU.gradient += computeContribution(neighbor - pos, stiffness, length, graphDistance);
+            nodeU.gradient -= computeContribution(neighbor - oldPos, stiffness, length);
+            nodeU.gradient += computeContribution(neighbor - pos, stiffness, length);
 
             nodeU.energy = std::sqrt(nodeU.gradient.lengthSquared());
             heap.update(u, nodeU);
 
-            nodeM.gradient += computeContribution(pos - neighbor, K_[m][u], L_[m][u], dist[m][u]);
+            nodeM.gradient += computeContribution(pos - neighbor, K_[m][u], L_[m][u]);
         }
 
         nodeM.energy = std::sqrt(nodeM.gradient.lengthSquared());
         heap.update(m, nodeM);
     }
 }
-NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIdx v, const std::vector<std::vector<float>>& dist,
+NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIdx v, const std::vector<std::vector<float>>&,
                                       const std::vector<NodeIdx>& neighborhood) {
 
     Vec2 gradient;
@@ -154,7 +152,7 @@ NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIdx v, const std::vect
 
         const float length = L_[v][u];
         const float stiffness = K_[v][u];
-        const float factor = 1.0f - (length * dist[v][u]) / d;
+        const float factor = 1.0f - length / d;
 
         gradient += (delta * (2.0f * stiffness)) * factor;
     }
