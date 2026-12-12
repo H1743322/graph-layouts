@@ -8,7 +8,6 @@ struct HarellKorenConf {
     float rad = 7.0f;
     int ratio = 3;
     int minCenter = 10;
-    float K = 1.0f;
 };
 
 struct NodeEnergy {
@@ -32,19 +31,18 @@ class HarellKoren : public Layout {
     void apply(Graph& g) override;
 
     std::vector<NodeIdx> kCenters(const Graph& g, const std::vector<std::vector<float>>& dist, std::size_t k);
-    void computeLAndK(const std::vector<std::vector<float>>& dist, float L0, float k);
+    void computeLAndK(const std::vector<std::vector<float>>& dist, float L0);
 
     float computeRadius(const std::vector<NodeIdx>& centers, const std::vector<std::vector<float>>& dist,
                         float rad);
 
-    void localLayout(Graph& g, const std::vector<std::vector<float>>& dist, float radius);
+    void localLayout(Graph& g, const std::vector<NodeIdx>& centers,
+                     const std::vector<std::vector<float>>& dist, float radius);
 
-    NodeEnergy computeDeltaK(const Graph& g, NodeIdx v, const std::vector<std::vector<float>>& dist,
-                             const std::vector<NodeIdx>& neighborhood);
-    std::vector<std::vector<NodeIdx>> computeKNeighborhoods(const Graph& g,
-                                                              const std::vector<std::vector<float>>& dist,
-                                                              float k);
+    NodeEnergy computeDeltaK(const Graph& g, NodeIdx v, const std::vector<NodeIdx>& neighborhood);
+    std::vector<std::vector<NodeIdx>> computeKNeighborhoods(
+        const std::vector<NodeIdx>& centers, const std::vector<std::vector<float>>& dist, float radius);
 
-    void noise(Graph& g, const std::vector<NodeIdx>& centers, const std::vector<std::vector<float>>& dist,
-               std::size_t V);
+    void placeAroundCenters(Graph& g, const std::vector<NodeIdx>& centers,
+                            const std::vector<std::vector<float>>& dist);
 };

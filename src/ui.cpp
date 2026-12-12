@@ -6,38 +6,40 @@
 #include <system_error>
 
 constexpr int iterationSliderMax = 1'000;
+constexpr ImGuiSliderFlags logarithmicSliderFlags =
+    ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat;
 
 static void drawControls(FruchtermanReingoldConf& config) {
-    ImGui::InputFloat("C", &config.C, 0.05f);
+    ImGui::SliderFloat("C", &config.C, 0.05f, 5.0f, "%.3g", logarithmicSliderFlags);
     ImGui::SliderInt("Iterations", &config.maxIter, 0, iterationSliderMax);
 }
 
 static void drawControls(HarellKorenConf& config) {
-    ImGui::InputFloat("K", &config.K, 0.1f);
-    ImGui::InputFloat("Radius", &config.rad, 0.5f);
-    ImGui::InputInt("Ratio", &config.ratio);
-    ImGui::InputInt("Min Size", &config.minCenter);
+    ImGui::SliderFloat("Radius", &config.rad, 2.0f, 50.0f, "%.1f");
+    ImGui::SliderInt("Ratio", &config.ratio, 2, 10);
+    ImGui::SliderInt("Min Size", &config.minCenter, 1, 100);
     ImGui::SliderInt("Iterations", &config.maxIter, 0, 20);
 }
 
 static void drawControls(WalshawConf& config) {
-    ImGui::InputFloat("C", &config.C, 0.05f);
-    ImGui::InputFloat("Tol", &config.tol, 0.0f, 0.0f, "%.6g");
+    ImGui::SliderFloat("C", &config.C, 0.01f, 100.0f, "%.3g", logarithmicSliderFlags);
+    ImGui::SliderFloat("Tol", &config.tol, 1e-6f, 0.1f, "%.6g", logarithmicSliderFlags);
     ImGui::SliderInt("Iterations", &config.maxIter, 0, iterationSliderMax);
 }
 
 static void drawControls(KamadaKawaiConf& config) {
-    ImGui::InputFloat("K", &config.K, 0.1f);
-    ImGui::InputFloat("Length Mult", &config.lengthScale, 0.1f);
+    ImGui::SliderFloat("K", &config.K, 0.01f, 100.0f, "%.3g", logarithmicSliderFlags);
+    ImGui::SliderFloat("Length Mult", &config.lengthScale, 0.1f, 10.0f, "%.3g",
+                       logarithmicSliderFlags);
     ImGui::SliderInt("Iterations", &config.maxIter, 0, iterationSliderMax);
     ImGui::SliderInt("Inner Iterations", &config.maxInnerIter, 0, 200);
 }
 
 static void drawControls(EadesConf& config) {
-    ImGui::InputFloat("C1", &config.c1);
-    ImGui::InputFloat("C2", &config.c2);
-    ImGui::InputFloat("C3", &config.c3);
-    ImGui::InputFloat("C4", &config.c4, 0.01f);
+    ImGui::SliderFloat("C1", &config.c1, 1.0f, 1'000.0f, "%.3g", logarithmicSliderFlags);
+    ImGui::SliderFloat("C2", &config.c2, 1.0f, 1'000.0f, "%.3g", logarithmicSliderFlags);
+    ImGui::SliderFloat("C3", &config.c3, 1.0f, 100'000.0f, "%.3g", logarithmicSliderFlags);
+    ImGui::SliderFloat("C4", &config.c4, 0.001f, 1.0f, "%.3g", logarithmicSliderFlags);
     ImGui::SliderInt("Iterations", &config.maxIter, 0, iterationSliderMax);
 }
 
@@ -171,11 +173,11 @@ UiAction UIManager::renderGraphLoader() {
         break;
     case GraphSource::Grid:
     case GraphSource::Torus:
-        ImGui::InputInt("Width Nodes", &graphLoadSettings_.gridWidth);
-        ImGui::InputInt("Height Nodes", &graphLoadSettings_.gridHeight);
+        ImGui::SliderInt("Width Nodes", &graphLoadSettings_.gridWidth, 1, 100);
+        ImGui::SliderInt("Height Nodes", &graphLoadSettings_.gridHeight, 1, 100);
         break;
     case GraphSource::Sierpinski:
-        ImGui::InputInt("Depth", &graphLoadSettings_.sierpinskiDepth);
+        ImGui::SliderInt("Depth", &graphLoadSettings_.sierpinskiDepth, 0, 8);
         break;
     }
     return ImGui::Button("Load Graph") ? UiAction::LoadGraph : UiAction::None;

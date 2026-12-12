@@ -64,7 +64,8 @@ std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings&
     }
 
     const char* name = layoutNames[idx];
-    std::println(stderr, "[layout] {} started (vertices={})", name, graph.nodes.size());
+    std::println(stderr, "[layout] {} started (vertices={}, edges={})", name, graph.nodes.size(),
+                 graph.getEdgeCount());
     const auto start = std::chrono::steady_clock::now();
 
     switch (settings.kind) {
@@ -85,8 +86,8 @@ std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings&
         break;
     }
 
-    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now() - start);
-    std::println(stderr, "[layout] {} finished in {} ms", name, elapsed.count());
+    const double elapsedSeconds = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - start).count();
+    std::println(stderr, "[layout] {} finished in {:.6f}s", name, elapsedSeconds);
     return {};
 }

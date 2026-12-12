@@ -142,10 +142,34 @@ std::vector<std::vector<float>> Graph::computeAllPairsShortestPaths() {
     std::vector<std::vector<float>> allPairs(V,
                                              std::vector<float>(V, std::numeric_limits<float>::infinity()));
 
-    std::vector<float> dist(V);
+    const bool unitWeights = std::all_of(adj.begin(), adj.end(), [](const auto& neighbors) {
+        return std::all_of(neighbors.begin(), neighbors.end(), [](const NodeAdj& edge) {
+            return edge.weight == 1.0f;
+        });
+    });
+
+    std::vector<NodeIdx> queue;
+    queue.reserve(V);
     for (NodeIdx i = 0; i < V; ++i) {
-        dijkstra(i, dist);
-        std::copy(dist.begin(), dist.end(), allPairs[i].begin());
+        auto& dist = allPairs[i];
+        if (!unitWeights) {
+            dijkstra(i, dist);
+            continue;
+        }
+
+        queue.clear();
+        queue.push_back(i);
+        dist[i] = 0.0f;
+
+        for (std::size_t head = 0; head < queue.size(); ++head) {
+            const NodeIdx u = queue[head];
+            for (const auto& neighbor : adj[u]) {
+                if (std::isfinite(dist[neighbor.dst]))
+                    continue;
+                dist[neighbor.dst] = dist[u] + 1.0f;
+                queue.push_back(neighbor.dst);
+            }
+        }
     }
 
     return allPairs;
