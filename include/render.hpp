@@ -26,7 +26,7 @@ class Render {
 
   private:
     void deleteGeometry(unsigned int vao, unsigned int positions, unsigned int indices = 0);
-    void renderGrid(double originX, double originY, double zoom);
+    void renderGrid(const Camera2D& camera);
 
     unsigned int vao_ = 0;
     unsigned int positions_ = 0;

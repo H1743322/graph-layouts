@@ -2,17 +2,20 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 struct Camera2D {
     float x = 0.0f;
     float y = 0.0f;
-    float rotation = 0.0f;
 
-    void moveBy(float dx, float dy) {
-        x += dx;
-        y += dy;
+    void panBy(double dx, double dy) {
+        const double cosine = std::cos(rotation_);
+        const double sine = std::sin(rotation_);
+        x += (cosine * dx + sine * dy) / zoom_;
+        y += (cosine * dy - sine * dx) / zoom_;
     }
     float zoom() const { return zoom_; }
+    float rotation() const { return rotation_; }
 
     void zoomBy(double factor) {
         if (std::isfinite(factor) && factor > 0.0) {
@@ -20,8 +23,13 @@ struct Camera2D {
         }
     }
 
-    void rotateBy(float dtheta) { rotation += dtheta; }
+    void rotateBy(float radians) {
+        if (std::isfinite(radians)) {
+            rotation_ = std::remainder(rotation_ + radians, 2.0f * std::numbers::pi_v<float>);
+        }
+    }
 
   private:
     float zoom_ = 1.0f;
+    float rotation_ = 0.0f;
 };

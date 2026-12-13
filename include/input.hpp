@@ -12,7 +12,7 @@ class CameraInput {
     void handleKeyboard(Camera2D& camera, GLFWwindow* window, float deltaTime);
     void handleDrag(Camera2D& camera, GLFWwindow* window);
 
-    bool rightDragging_ = false;
+    bool dragging_ = false;
     double lastCursorX_ = 0.0;
     double lastCursorY_ = 0.0;
     double scrollY_ = 0.0;

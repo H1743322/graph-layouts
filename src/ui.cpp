@@ -54,7 +54,6 @@ UIManager::UIManager(float windowWidth, float windowHeight)
 
 UiAction UIManager::render(std::size_t nodeCount, std::size_t edgeCount,
                            const std::string& actionError) {
-
     UiAction action = UiAction::None;
 
     if (ImGui::Begin("Graph Controls")) {
@@ -66,19 +65,18 @@ UiAction UIManager::render(std::size_t nodeCount, std::size_t edgeCount,
                     edgeCount);
 
         if (ImGui::BeginTabBar("GraphTabs")) {
-
             if (ImGui::BeginTabItem("View")) {
-                action = renderView();
+                renderView(action);
                 ImGui::EndTabItem();
             }
 
             if (ImGui::BeginTabItem("Source")) {
-                action = renderGraphLoader();
+                renderGraphLoader(action);
                 ImGui::EndTabItem();
             }
 
             if (ImGui::BeginTabItem("Layout")) {
-                action = renderLayout(nodeCount != 0);
+                renderLayout(action, nodeCount != 0);
                 ImGui::EndTabItem();
             }
 
@@ -90,13 +88,19 @@ UiAction UIManager::render(std::size_t nodeCount, std::size_t edgeCount,
     return action;
 }
 
-UiAction UIManager::renderView() {
+void UIManager::renderView(UiAction& action) {
+    if (ImGui::Button("Reset View")) {
+        action = UiAction::ResetView;
+    }
+    ImGui::Separator();
     ImGui::SliderFloat("Node Size", &renderOptions_.nodeSize, 0.0f, 100.0f);
     ImGui::Separator();
     ImGui::Checkbox("Show Origin", &renderOptions_.showOrigin);
     ImGui::Checkbox("Show Grid", &renderOptions_.showGrid);
     ImGui::Separator();
-    return ImGui::Checkbox("VSync", &vsyncEnabled_) ? UiAction::SetVSync : UiAction::None;
+    if (ImGui::Checkbox("VSync", &vsyncEnabled_)) {
+        action = UiAction::SetVSync;
+    }
 }
 
 void UIManager::refreshFileNames() {
@@ -160,7 +164,7 @@ void UIManager::renderFileNames() {
     }
 }
 
-UiAction UIManager::renderGraphLoader() {
+void UIManager::renderGraphLoader(UiAction& action) {
     constexpr const char* sourceNames[] = {"File Path", "Grid", "Sierpinski", "Torus"};
     int selected = static_cast<int>(graphLoadSettings_.source);
     if (ImGui::Combo("Sources Name", &selected, sourceNames, IM_ARRAYSIZE(sourceNames))) {
@@ -180,15 +184,17 @@ UiAction UIManager::renderGraphLoader() {
         ImGui::SliderInt("Depth", &graphLoadSettings_.sierpinskiDepth, 0, 8);
         break;
     }
-    return ImGui::Button("Load Graph") ? UiAction::LoadGraph : UiAction::None;
+    if (ImGui::Button("Load Graph")) {
+        action = UiAction::LoadGraph;
+    }
 }
 
-UiAction UIManager::renderLayout(bool hasNodes) {
+void UIManager::renderLayout(UiAction& action, bool hasNodes) {
     int selected = static_cast<int>(layoutSettings_.kind);
     if (ImGui::Combo("Layout Name", &selected, layoutNames, IM_ARRAYSIZE(layoutNames))) {
         layoutSettings_.kind = static_cast<LayoutKind>(selected);
     }
-    const auto draw = [hasNodes](auto& config) {
+    const auto draw = [&action, hasNodes](auto& config) {
         ImGui::SeparatorText("Parameters");
         if constexpr (requires {
                           config.width;
@@ -200,7 +206,9 @@ UiAction UIManager::renderLayout(bool hasNodes) {
         drawControls(config);
 
         ImGui::BeginDisabled(!hasNodes);
-        const bool apply = ImGui::Button("Apply");
+        if (ImGui::Button("Apply")) {
+            action = UiAction::ApplyLayout;
+        }
         ImGui::EndDisabled();
 
         ImGui::SameLine();
@@ -214,29 +222,25 @@ UiAction UIManager::renderLayout(bool hasNodes) {
                 config = {};
             }
         }
-        return apply ? UiAction::ApplyLayout : UiAction::None;
     };
 
     ImGui::PushID(layoutNames[selected]);
-    UiAction action = UiAction::None;
-
     switch (layoutSettings_.kind) {
     case LayoutKind::FruchtermanReingold:
-        action = draw(layoutSettings_.fruchtermanConfig);
+        draw(layoutSettings_.fruchtermanConfig);
         break;
     case LayoutKind::HarelKoren:
-        action = draw(layoutSettings_.harelConfig);
+        draw(layoutSettings_.harelConfig);
         break;
     case LayoutKind::Walshaw:
-        action = draw(layoutSettings_.walshawConfig);
+        draw(layoutSettings_.walshawConfig);
         break;
     case LayoutKind::KamadaKawai:
-        action = draw(layoutSettings_.kamadaKawaiConfig);
+        draw(layoutSettings_.kamadaKawaiConfig);
         break;
     case LayoutKind::Eades:
-        action = draw(layoutSettings_.eadesConfig);
+        draw(layoutSettings_.eadesConfig);
         break;
     }
     ImGui::PopID();
-    return action;
 }

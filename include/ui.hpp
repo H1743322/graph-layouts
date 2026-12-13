@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-enum class UiAction { None, LoadGraph, ApplyLayout, SetVSync };
+enum class UiAction { None, LoadGraph, ApplyLayout, SetVSync, ResetView };
 
 class UIManager {
   public:
@@ -19,11 +19,11 @@ class UIManager {
     bool vsyncEnabled() const { return vsyncEnabled_; }
 
   private:
-    UiAction renderView();
-    UiAction renderGraphLoader();
+    void renderView(UiAction& action);
+    void renderGraphLoader(UiAction& action);
     void renderFileNames();
     void refreshFileNames();
-    UiAction renderLayout(bool hasNodes);
+    void renderLayout(UiAction& action, bool hasNodes);
 
     RenderOptions renderOptions_;
     bool vsyncEnabled_ = true;

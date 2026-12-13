@@ -10,7 +10,6 @@
 #include "ui.hpp"
 #include <GLFW/glfw3.h>
 #include <cstdio>
-#include <expected>
 #include <print>
 #include <string>
 #include <utility>
@@ -18,39 +17,54 @@
 constexpr int WIDTH = 1440;
 constexpr int HEIGHT = 900;
 
-static std::expected<void, std::string>
-handleUiAction(UiAction action, const UIManager& ui, Graph& graph, Render& render,
-               int windowWidth, int windowHeight) {
+struct AppState {
+    Graph graph;
+    Camera2D camera;
+    std::size_t edgeCount = 0;
+    std::string actionError;
+};
+
+static void handleUiAction(UiAction action, const UIManager& ui, AppState& app, Render& render,
+                           int windowWidth, int windowHeight) {
     switch (action) {
     case UiAction::None:
-        return {};
+        return;
     case UiAction::SetVSync:
         glfwSwapInterval(ui.vsyncEnabled() ? 1 : 0);
-        return {};
+        break;
+    case UiAction::ResetView:
+        app.camera = Camera2D{};
+        return;
     case UiAction::LoadGraph: {
-        auto loaded = loadGraph(ui.graphLoadSettings(), graph.directed, windowWidth, windowHeight);
+        auto loaded =
+            loadGraph(ui.graphLoadSettings(), app.graph.directed, windowWidth, windowHeight);
         if (!loaded) {
-            return std::unexpected(std::move(loaded.error()));
+            app.actionError = std::move(loaded.error());
+            return;
         }
         if (const auto uploaded = render.uploadGraph(*loaded); !uploaded) {
-            return std::unexpected(uploaded.error());
+            app.actionError = uploaded.error();
+            return;
         }
-        graph = std::move(*loaded);
-        return {};
+        app.edgeCount = loaded->getEdgeCount();
+        app.graph = std::move(*loaded);
+        break;
     }
     case UiAction::ApplyLayout: {
-        auto previousNodes = graph.nodes;
-        if (auto result = applyLayout(graph, ui.layoutSettings()); !result) {
-            return result;
+        auto previousNodes = app.graph.nodes;
+        if (auto result = applyLayout(app.graph, ui.layoutSettings()); !result) {
+            app.actionError = std::move(result.error());
+            return;
         }
-        if (const auto uploaded = render.uploadPositions(graph); !uploaded) {
-            graph.nodes.swap(previousNodes);
-            return std::unexpected(uploaded.error());
+        if (const auto uploaded = render.uploadPositions(app.graph); !uploaded) {
+            app.graph.nodes.swap(previousNodes);
+            app.actionError = uploaded.error();
+            return;
         }
-        return {};
+        break;
     }
     }
-    return std::unexpected("Unknown UI action.");
+    app.actionError.clear();
 }
 
 static bool initImGui(GLFWwindow* window) {
@@ -113,13 +127,10 @@ int main() {
         return -1;
     }
 
-    Graph graph;
-    std::size_t edgeCount = 0;
-    Camera2D camera;
+    AppState app;
     int windowWidth, windowHeight;
     glfwGetWindowSize(window, &windowWidth, &windowHeight);
     UIManager ui(windowWidth, windowHeight);
-    std::string actionError;
     double lastTime = glfwGetTime();
 
     {
@@ -129,10 +140,6 @@ int main() {
             const double currentTime = glfwGetTime();
             const auto deltaTime = static_cast<float>(currentTime - lastTime);
             lastTime = currentTime;
-
-            // Input
-            const auto& io = ImGui::GetIO();
-            input.update(camera, window, deltaTime, io.WantCaptureKeyboard, io.WantCaptureMouse);
 
             int framebufferWidth, framebufferHeight;
             glfwGetWindowSize(window, &windowWidth, &windowHeight);
@@ -148,19 +155,12 @@ int main() {
             ImGui_ImplGlfw_NewFrame();
             ImGui::NewFrame();
 
-            // Render UI
-            const auto action = ui.render(graph.nodes.size(), edgeCount, actionError);
-            if (action != UiAction::None) {
-                auto result = handleUiAction(action, ui, graph, render, windowWidth, windowHeight);
-                if (result) {
-                    if (action == UiAction::LoadGraph) {
-                        edgeCount = graph.getEdgeCount();
-                    }
-                    actionError.clear();
-                } else {
-                    actionError = std::move(result.error());
-                }
-            }
+            const auto& io = ImGui::GetIO();
+            input.update(app.camera, window, deltaTime, io.WantCaptureKeyboard,
+                         io.WantCaptureMouse);
+
+            const auto action = ui.render(app.graph.nodes.size(), app.edgeCount, app.actionError);
+            handleUiAction(action, ui, app, render, windowWidth, windowHeight);
             ImGui::Render();
 
             // Render scene
@@ -169,7 +169,7 @@ int main() {
             glClear(GL_COLOR_BUFFER_BIT);
 
             // Render graph
-            render.renderGraph(camera, ui.renderOptions());
+            render.renderGraph(app.camera, ui.renderOptions());
 
             // Render ImGui
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

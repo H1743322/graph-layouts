@@ -11,7 +11,7 @@ void CameraInput::update(Camera2D& camera, GLFWwindow* window, float deltaTime, 
 
     const double scrollY = std::exchange(scrollY_, 0.0);
     if (captureMouse || !glfwGetWindowAttrib(window, GLFW_FOCUSED)) {
-        rightDragging_ = false;
+        dragging_ = false;
         return;
     }
 
@@ -24,17 +24,21 @@ void CameraInput::update(Camera2D& camera, GLFWwindow* window, float deltaTime, 
 }
 
 void CameraInput::handleKeyboard(Camera2D& camera, GLFWwindow* window, float deltaTime) {
-    const float panStep = 500.0f * deltaTime / camera.zoom();
+    const float panStep = 500.0f * deltaTime;
     const double zoomSpeed = 4.0;
 
+    float dx = 0.0f;
+    float dy = 0.0f;
     if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        camera.moveBy(0, panStep);
+        dy += panStep;
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        camera.moveBy(0, -panStep);
+        dy -= panStep;
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        camera.moveBy(-panStep, 0);
+        dx -= panStep;
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        camera.moveBy(panStep, 0);
+        dx += panStep;
+    if (dx != 0.0f || dy != 0.0f)
+        camera.panBy(dx, dy);
 
     if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
         camera.zoomBy(std::pow(zoomSpeed, deltaTime));
@@ -43,19 +47,28 @@ void CameraInput::handleKeyboard(Camera2D& camera, GLFWwindow* window, float del
 }
 
 void CameraInput::handleDrag(Camera2D& camera, GLFWwindow* window) {
-    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) != GLFW_PRESS) {
-        rightDragging_ = false;
+    const bool rightPressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+    const bool leftPressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+    if (!leftPressed && !rightPressed) {
+        dragging_ = false;
         return;
     }
 
     double x, y;
     glfwGetCursorPos(window, &x, &y);
-    if (rightDragging_) {
-        camera.moveBy(-(x - lastCursorX_) / camera.zoom(), (y - lastCursorY_) / camera.zoom());
+    if (dragging_) {
+        const bool controlHeld = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
+                                 glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
+        if (controlHeld) {
+            constexpr double radiansPerPixel = 0.01;
+            camera.rotateBy(static_cast<float>((x - lastCursorX_) * radiansPerPixel));
+        } else {
+            camera.panBy(lastCursorX_ - x, y - lastCursorY_);
+        }
     }
     lastCursorX_ = x;
     lastCursorY_ = y;
-    rightDragging_ = true;
+    dragging_ = true;
 }
 
 void CameraInput::scrollCallback(GLFWwindow* window, double, double yOffset) {

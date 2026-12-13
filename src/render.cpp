@@ -6,6 +6,7 @@
 #include <cmath>
 #include <glad/glad.h>
 #include <limits>
+#include <numbers>
 #include <vector>
 
 namespace {
@@ -75,9 +76,7 @@ std::expected<GLuint, const char*> createGraphVertexArray(GLuint positions, GLui
 
 } // namespace
 
-Render::~Render() {
-    deleteGeometry(vao_, positions_, indices_);
-}
+Render::~Render() { deleteGeometry(vao_, positions_, indices_); }
 
 void Render::deleteGeometry(GLuint vao, GLuint positions, GLuint indices) {
     glDeleteVertexArrays(1, &vao);
@@ -162,20 +161,27 @@ void Render::setViewport(int windowWidth, int windowHeight, int framebufferWidth
     glViewport(0, 0, framebufferWidth, framebufferHeight);
 }
 
-void Render::renderGrid(double originX, double originY, double zoom) {
-    const double spacing = std::exp2(std::ceil(std::log2(64.0 / zoom))) * zoom;
+void Render::renderGrid(const Camera2D& camera) {
+    const double zoom = camera.zoom();
+    const double spacing = std::exp2(std::ceil(std::log2(64.0 / zoom)));
+    // The viewport diagonal covers every orientation of the grid.
+    const double radius = 0.5 * std::hypot(viewportWidth_, viewportHeight_) / zoom;
+    const double gridX = std::fmod(-camera.x, spacing);
+    const double gridY = std::fmod(-camera.y, spacing);
 
     glLineWidth(1.0f);
     glColor3f(0.17f, 0.18f, 0.19f);
     glBegin(GL_LINES);
 
-    for (double x = std::fmod(originX, spacing); x < viewportWidth_; x += spacing) {
-        glVertex2d(x, 0.0);
-        glVertex2d(x, viewportHeight_);
+    for (double x = gridX + std::ceil((-radius - gridX) / spacing) * spacing; x <= radius;
+         x += spacing) {
+        glVertex2d(x, -radius);
+        glVertex2d(x, radius);
     }
-    for (double y = std::fmod(originY, spacing); y < viewportHeight_; y += spacing) {
-        glVertex2d(0.0, y);
-        glVertex2d(viewportWidth_, y);
+    for (double y = gridY + std::ceil((-radius - gridY) / spacing) * spacing; y <= radius;
+         y += spacing) {
+        glVertex2d(-radius, y);
+        glVertex2d(radius, y);
     }
 
     glEnd();
@@ -191,14 +197,12 @@ void Render::renderGraph(const Camera2D& camera, const RenderOptions& options) {
     glLoadIdentity();
 
     const float zoom = camera.zoom();
-    if (options.showGrid) {
-        const double originX = viewportWidth_ * 0.5 - camera.x * static_cast<double>(zoom);
-        const double originY = viewportHeight_ * 0.5 - camera.y * static_cast<double>(zoom);
-        renderGrid(originX, originY, zoom);
-    }
-
     glTranslatef(viewportWidth_ * 0.5f, viewportHeight_ * 0.5f, 0.0f);
     glScalef(zoom, zoom, 1.0f);
+    glRotatef(camera.rotation() * (180.0f / std::numbers::pi_v<float>), 0.0f, 0.0f, 1.0f);
+    if (options.showGrid) {
+        renderGrid(camera);
+    }
     glTranslatef(-camera.x, -camera.y, 0.0f);
 
     const bool showNodes = nodeCount_ > 0 && options.nodeSize >= 0.1f;
