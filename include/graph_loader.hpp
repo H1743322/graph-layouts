@@ -50,9 +50,9 @@ inline std::expected<void, std::string> loadSotch(Graph& g, const std::string& p
             int weight, neighbor;
             if (!(record >> weight >> neighbor) || weight < 0)
                 return std::unexpected("Invalid .src adjacency record in " + path);
-            if (g.directed || nodeId <= neighbor)
+            if (g.isDirected() || nodeId <= neighbor)
                 forward.emplace_back(nodeId, neighbor, weight);
-            if (!g.directed && nodeId >= neighbor)
+            if (!g.isDirected() && nodeId >= neighbor)
                 reverse.emplace_back(neighbor, nodeId, weight);
         }
         if (!(record >> std::ws).eof()) {
@@ -66,7 +66,7 @@ inline std::expected<void, std::string> loadSotch(Graph& g, const std::string& p
     if (nodeIds.size() != static_cast<std::size_t>(numNodes) || arcsRead != numArcs)
         return std::unexpected("Vertex or arc count differs from .src header in " + path);
 
-    if (!g.directed) {
+    if (!g.isDirected()) {
         std::ranges::sort(forward);
         std::ranges::sort(reverse);
         if (forward != reverse)
@@ -76,10 +76,11 @@ inline std::expected<void, std::string> loadSotch(Graph& g, const std::string& p
         if (!declaredNodes.contains(destination))
             return std::unexpected("Undeclared .src neighbor in " + path);
     }
+    g.reserve(nodeIds.size(), forward.size());
     for (int id : nodeIds)
         g.addNode(id);
     for (const auto& [source, destination, weight] : forward)
-        g.addEdge(source, destination, static_cast<float>(weight));
+        g.addEdgeById(source, destination, static_cast<float>(weight));
     return {};
 }
 inline std::expected<void, std::string> loadMtx(Graph& g, const std::string& path) {
@@ -165,7 +166,7 @@ inline std::expected<void, std::string> loadMtx(Graph& g, const std::string& pat
             return errorAtLine("Unexpected data after the matrix entry");
         }
 
-        g.addEdge(row - 1, col - 1);
+        g.addEdgeById(row - 1, col - 1);
         ++entriesRead;
     }
     if (file.bad()) {
@@ -186,8 +187,8 @@ inline std::expected<void, std::string> loadGraphPath(Graph& g, const std::strin
     }
     auto result = ext == ".mtx" ? loadMtx(g, path) : loadSotch(g, path);
     if (result) {
-        std::println(stderr, "[graph] Loaded {} (vertices={}, edges={})", path, g.nodes.size(),
-                     g.getEdgeCount());
+        std::println(stderr, "[graph] Loaded {} (vertices={}, edges={})", path, g.nodeCount(),
+                     g.edgeCount());
     }
     return result;
 }
@@ -198,9 +199,9 @@ inline void buildGrid(Graph& g, int cols, int rows) {
         for (int x = 0; x < cols; ++x) {
             int node = y * cols + x;
             if (x + 1 < cols)
-                g.addEdge(node, node + 1);
+                g.addEdgeById(node, node + 1);
             if (y + 1 < rows)
-                g.addEdge(node, node + cols);
+                g.addEdgeById(node, node + cols);
         }
     }
 }
@@ -212,9 +213,9 @@ inline void buildSierpinski(Graph& g, int depth) {
 }
 inline void buildSierpinskiRec(Graph& g, int a, int b, int c, int depth, int& nextNodeId) {
     if (depth == 0) {
-        g.addEdge(a, b);
-        g.addEdge(b, c);
-        g.addEdge(c, a);
+        g.addEdgeById(a, b);
+        g.addEdgeById(b, c);
+        g.addEdgeById(c, a);
         return;
     }
 
@@ -239,8 +240,8 @@ inline void buildTorus(Graph& g, int rows, int cols) {
             int right = i * cols + (j + 1) % cols;
             int down = ((i + 1) % rows) * cols + j;
 
-            g.addEdge(current, right);
-            g.addEdge(current, down);
+            g.addEdgeById(current, right);
+            g.addEdgeById(current, down);
         }
     }
 }

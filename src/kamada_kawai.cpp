@@ -8,7 +8,7 @@
 #include <vector>
 
 void KamadaKawai::initialize(Graph& g) const {
-    size_t V = g.nodes.size();
+    size_t V = g.nodeCount();
     if (V < 2)
         return;
 
@@ -18,12 +18,12 @@ void KamadaKawai::initialize(Graph& g) const {
 
     for (NodeIdx i = 0; i < V; ++i) {
         const float angle = angleStep * static_cast<float>(i);
-        g.nodes[i].pos = {radius * std::cos(angle), radius * std::sin(angle)};
+        g.position(i) = {radius * std::cos(angle), radius * std::sin(angle)};
     }
 }
 
 void KamadaKawai::apply(Graph& g) {
-    size_t V = g.nodes.size();
+    size_t V = g.nodeCount();
     if (V < 2)
         return;
 
@@ -54,7 +54,7 @@ void KamadaKawai::apply(Graph& g) {
                 if (i == maxEnergyNode)
                     continue;
 
-                const auto [dx, dy] = g.nodes[maxEnergyNode].pos - g.nodes[i].pos;
+                const auto [dx, dy] = g.position(maxEnergyNode) - g.position(i);
                 const float dx2 = dx * dx;
                 const float dy2 = dy * dy;
                 const float dist = std::max(std::sqrt(dx2 + dy2), EPSILON);
@@ -75,7 +75,7 @@ void KamadaKawai::apply(Graph& g) {
             }
 
             const float det = hxx * hyy - hxy * hxy;
-            g.nodes[maxEnergyNode].pos += {
+            g.position(maxEnergyNode) += {
                 (-gradient.x * hyy + gradient.y * hxy) / det,
                 (gradient.x * hxy - gradient.y * hxx) / det};
         }
@@ -85,14 +85,14 @@ void KamadaKawai::apply(Graph& g) {
 }
 
 float KamadaKawai::computeEnergy(const Graph& g) const {
-    size_t V = g.nodes.size();
+    size_t V = g.nodeCount();
     float energy = 0.0f;
     for (size_t m = 0; m < V; ++m) {
         for (size_t i = 0; i < V; ++i) {
             if (m <= i) {
                 continue;
             }
-            const Vec2 offset = g.nodes[m].pos - g.nodes[i].pos;
+            const Vec2 offset = g.position(m) - g.position(i);
             const float dist = std::max(std::sqrt(offset.lengthSquared()), EPSILON);
             const float length = L_[m][i];
             const float stiffness = K_[m][i];
@@ -103,7 +103,7 @@ float KamadaKawai::computeEnergy(const Graph& g) const {
     return energy;
 }
 std::vector<float> KamadaKawai::computeEnergyAllNodes(const Graph& g) const {
-    size_t V = g.nodes.size();
+    size_t V = g.nodeCount();
     std::vector<float> nodeEnergy(V);
     for (size_t m = 0; m < V; ++m) {
         Vec2 gradient;
@@ -111,7 +111,7 @@ std::vector<float> KamadaKawai::computeEnergyAllNodes(const Graph& g) const {
             if (m == i) {
                 continue;
             }
-            const Vec2 offset = g.nodes[m].pos - g.nodes[i].pos;
+            const Vec2 offset = g.position(m) - g.position(i);
             const float dist = std::max(std::sqrt(offset.lengthSquared()), EPSILON);
             const float length = L_[m][i];
             const float stiffness = K_[m][i];

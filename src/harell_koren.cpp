@@ -11,7 +11,7 @@
 #include <vector>
 
 void HarellKoren::apply(Graph& g) {
-    const std::size_t V = g.nodes.size();
+    const std::size_t V = g.nodeCount();
     if (V == 0 || cfg_.minCenter <= 0 || cfg_.ratio <= 1 || cfg_.maxIter <= 0) {
         return;
     }
@@ -56,14 +56,14 @@ void HarellKoren::placeAroundCenters(Graph& g, const std::vector<NodeIdx>& cente
     std::vector<Vec2> centerPositions;
     centerPositions.reserve(centers.size());
     for (NodeIdx c : centers) {
-        centerPositions.push_back(g.nodes[c].pos);
+        centerPositions.push_back(g.position(c));
     }
 
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_real_distribution<float> rand(0.0f, 1.0f);
 
-    for (NodeIdx v = 0; v < g.nodes.size(); ++v) {
+    for (NodeIdx v = 0; v < g.nodeCount(); ++v) {
         float minDist = std::numeric_limits<float>::infinity();
         std::optional<std::size_t> bestCenter;
         for (std::size_t i = 0; i < centers.size(); ++i) {
@@ -74,7 +74,7 @@ void HarellKoren::placeAroundCenters(Graph& g, const std::vector<NodeIdx>& cente
         }
         if (bestCenter) {
             const auto center = centerPositions[*bestCenter];
-            g.nodes[v].pos = {center.x + rand(gen), center.y + rand(gen)};
+            g.position(v) = {center.x + rand(gen), center.y + rand(gen)};
         }
     }
 }
@@ -85,7 +85,7 @@ void HarellKoren::localLayout(Graph& g, const std::vector<NodeIdx>& centers,
         static_cast<std::size_t>(std::max(0, cfg_.maxIter)) * centers.size();
     auto neighborhoods = computeKNeighborhoods(centers, dist, radius);
 
-    BinHeap<NodeEnergy> heap(g.nodes.size());
+    BinHeap<NodeEnergy> heap(g.nodeCount());
 
     for (NodeIdx v : centers) {
         auto deltaEn = computeDeltaK(g, v, neighborhoods[v]);
@@ -102,7 +102,7 @@ void HarellKoren::localLayout(Graph& g, const std::vector<NodeIdx>& centers,
             break;
 
         const NodeIdx m = top.node;
-        auto& pos = g.nodes[m].pos;
+        auto& pos = g.position(m);
         const Vec2 oldPos = pos;
 
         double hxx = 0.0, hyy = 0.0, hxy = 0.0;
@@ -112,8 +112,8 @@ void HarellKoren::localLayout(Graph& g, const std::vector<NodeIdx>& centers,
             if (i == m)
                 continue;
 
-            const double dx = static_cast<double>(pos.x) - g.nodes[i].pos.x;
-            const double dy = static_cast<double>(pos.y) - g.nodes[i].pos.y;
+            const double dx = static_cast<double>(pos.x) - g.position(i).x;
+            const double dy = static_cast<double>(pos.y) - g.position(i).y;
             const double dx2 = dx * dx;
             const double dy2 = dy * dy;
             const double d = std::sqrt(dx2 + dy2);
@@ -155,7 +155,7 @@ void HarellKoren::localLayout(Graph& g, const std::vector<NodeIdx>& centers,
 
             auto nodeU = heap.get(u);
 
-            const Vec2 neighbor = g.nodes[u].pos;
+            const Vec2 neighbor = g.position(u);
             const float stiffness = K_[u][m];
             const float length = L_[u][m];
             nodeU.gradient -= computeContribution(neighbor - oldPos, stiffness, length);
@@ -179,7 +179,7 @@ NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIdx v,
         if (u == v)
             continue;
 
-        const Vec2 delta = g.nodes[v].pos - g.nodes[u].pos;
+        const Vec2 delta = g.position(v) - g.position(u);
         const float d = std::sqrt(delta.lengthSquared());
 
         const float length = L_[v][u];
@@ -207,7 +207,7 @@ HarellKoren::computeKNeighborhoods(const std::vector<NodeIdx>& centers,
 }
 std::vector<NodeIdx>
 HarellKoren::kCenters(const Graph& g, const std::vector<std::vector<float>>& dist, std::size_t k) {
-    const std::size_t n = g.nodes.size();
+    const std::size_t n = g.nodeCount();
     k = std::min(k, n);
     if (k == 0) {
         return {};

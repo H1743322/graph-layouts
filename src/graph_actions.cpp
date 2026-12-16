@@ -64,8 +64,8 @@ std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings&
     }
 
     const char* name = layoutNames[idx];
-    std::println(stderr, "[layout] {} started (vertices={}, edges={})", name, graph.nodes.size(),
-                 graph.getEdgeCount());
+    std::println(stderr, "[layout] {} started (vertices={}, edges={})", name, graph.nodeCount(),
+                 graph.edgeCount());
     const Stopwatch timer;
 
     switch (settings.kind) {

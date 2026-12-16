@@ -4,17 +4,17 @@
 #include <vector>
 
 void Eades::apply(Graph& g) {
-    const auto V = g.nodes.size();
+    const auto V = g.nodeCount();
 
     std::vector<NodeIdx> adjacent(V, V);
     std::vector<std::vector<NodeIdx>> incoming;
     std::vector<Vec2> forces(V);
 
-    if (g.directed) {
+    if (g.isDirected()) {
         incoming.resize(V);
 
         for (NodeIdx i = 0; i < V; ++i) {
-            for (const auto& e : g.adj[i]) {
+            for (const auto& e : g.neighbors(i)) {
                 incoming[e.dst].push_back(i);
             }
         }
@@ -26,10 +26,10 @@ void Eades::apply(Graph& g) {
         // Repulsive forces
         for (size_t i = 0; i < V; ++i) {
 
-            for (const auto& e : g.adj[i]) {
+            for (const auto& e : g.neighbors(i)) {
                 adjacent[e.dst] = i;
             }
-            if (g.directed) {
+            if (g.isDirected()) {
                 for (NodeIdx j : incoming[i]) {
                     adjacent[j] = i;
                 }
@@ -38,7 +38,7 @@ void Eades::apply(Graph& g) {
                 if (adjacent[j] == i) {
                     continue;
                 }
-                const Vec2 delta = g.nodes[i].pos - g.nodes[j].pos;
+                const Vec2 delta = g.position(i) - g.position(j);
                 const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
                 const Vec2 force = (delta / dist) * repelForce(dist);
                 forces[i] += force;
@@ -46,8 +46,8 @@ void Eades::apply(Graph& g) {
             }
 
             // Attractive forces
-            for (const auto& edge : g.adj[i]) {
-                const Vec2 delta = g.nodes[i].pos - g.nodes[edge.dst].pos;
+            for (const auto& edge : g.neighbors(i)) {
+                const Vec2 delta = g.position(i) - g.position(edge.dst);
                 const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
                 forces[i] -= (delta / dist) * attractForce(dist);
             }
@@ -55,7 +55,7 @@ void Eades::apply(Graph& g) {
 
         // Update positions
         for (NodeIdx i = 0; i < V; ++i) {
-            g.nodes[i].pos += forces[i] * cfg_.c4;
+            g.position(i) += forces[i] * cfg_.c4;
         }
     }
 }

@@ -20,7 +20,6 @@ constexpr int HEIGHT = 900;
 struct AppState {
     Graph graph;
     Camera2D camera;
-    std::size_t edgeCount = 0;
     std::string actionError;
 };
 
@@ -37,7 +36,7 @@ static void handleUiAction(UiAction action, const UIManager& ui, AppState& app, 
         return;
     case UiAction::LoadGraph: {
         auto loaded =
-            loadGraph(ui.graphLoadSettings(), app.graph.directed, windowWidth, windowHeight);
+            loadGraph(ui.graphLoadSettings(), app.graph.isDirected(), windowWidth, windowHeight);
         if (!loaded) {
             app.actionError = std::move(loaded.error());
             return;
@@ -46,18 +45,15 @@ static void handleUiAction(UiAction action, const UIManager& ui, AppState& app, 
             app.actionError = uploaded.error();
             return;
         }
-        app.edgeCount = loaded->getEdgeCount();
         app.graph = std::move(*loaded);
         break;
     }
     case UiAction::ApplyLayout: {
-        auto previousNodes = app.graph.nodes;
         if (auto result = applyLayout(app.graph, ui.layoutSettings()); !result) {
             app.actionError = std::move(result.error());
             return;
         }
         if (const auto uploaded = render.uploadPositions(app.graph); !uploaded) {
-            app.graph.nodes.swap(previousNodes);
             app.actionError = uploaded.error();
             return;
         }
@@ -159,7 +155,7 @@ int main() {
             input.update(app.camera, window, deltaTime, io.WantCaptureKeyboard,
                          io.WantCaptureMouse);
 
-            const auto action = ui.render(app.graph.nodes.size(), app.edgeCount, app.actionError);
+            const auto action = ui.render(app.graph.nodeCount(), app.graph.edgeCount(), app.actionError);
             handleUiAction(action, ui, app, render, windowWidth, windowHeight);
             ImGui::Render();
 

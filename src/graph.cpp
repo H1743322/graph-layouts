@@ -1,117 +1,123 @@
 #include "graph.hpp"
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <iostream>
 #include <limits>
 #include <queue>
 #include <random>
-#include <vector>
+#include <stdexcept>
 
-NodeIdx Graph::addNode(int id) {
-    auto it = idToIndex.find(id);
-    if (it != idToIndex.end())
+void Graph::reserve(std::size_t nodes, std::size_t edges) {
+    if (nodes > maxNodes || edges > maxEdges)
+        throw std::length_error("Graph exceeds index range");
+
+    nodes_.reserve(nodes);
+    adj_.reserve(nodes);
+    idToIndex_.reserve(nodes);
+    edges_.reserve(edges);
+}
+
+void Graph::clear() {
+    nodes_.clear();
+    adj_.clear();
+    edges_.clear();
+    idToIndex_.clear();
+}
+
+std::optional<NodeIdx> Graph::findNode(NodeId id) const {
+    if (auto it = idToIndex_.find(id); it != idToIndex_.end())
         return it->second;
-
-    const NodeIdx index = nodes.size();
-    nodes.emplace_back(Node{id});
-
-    adj.emplace_back();
-    idToIndex[id] = index;
-
-    return index;
+    return std::nullopt;
 }
 
-void Graph::addEdge(int src, int dest, float weight) {
-    const NodeIdx srcIdx = addNode(src);
-    const NodeIdx destIdx = addNode(dest);
-
-    auto& reverse = adj[destIdx];
-    const size_t slots = srcIdx == destIdx ? 2 : 1;
-    if (!directed && reverse.capacity() - reverse.size() < slots) {
-        reverse.reserve(reverse.size() + std::max(reverse.size(), slots));
-    }
-
-    adj[srcIdx].push_back({destIdx, weight});
-    if (!directed) {
-        reverse.push_back({srcIdx, weight, true});
-    }
+bool Graph::hasEdge(NodeIdx src, NodeIdx dst) const {
+    return std::ranges::contains(neighbors(src), dst, &AdjEntry::dst);
 }
 
-std::vector<int> Graph::getNeighbords(const int n) {
-    std::vector<int> neighborIds;
-    const NodeIdx idx = idToIndex.at(n);
-    for (const auto& edge : adj[idx]) {
-        int node = nodes[edge.dst].id;
-        neighborIds.push_back(node);
-    }
-    return neighborIds;
-}
-std::size_t Graph::getEdgeCount() const {
-    std::size_t count = 0;
-    for (const auto& neighbors : adj) {
-        count += neighbors.size();
-    }
-    return directed ? count : count / 2;
+NodeIdx Graph::addNode(NodeId id) {
+    if (auto idx = findNode(id))
+        return *idx;
+
+    assert(nodeCount() < maxNodes);
+    const NodeIdx idx = static_cast<NodeIdx>(nodeCount());
+
+    nodes_.push_back({id});
+    adj_.emplace_back();
+    idToIndex_[id] = idx;
+
+    return idx;
 }
 
-void Graph::print() {
-    std::cout << "Graph Summary: " << nodes.size() << " nodes, " << getEdgeCount() << " edges\n\n";
+EdgeIdx Graph::addEdgeById(NodeId src, NodeId dst, float weight) {
+    const auto u = addNode(src);
+    const auto v = addNode(dst);
+    return addEdge(u, v, weight);
+}
 
-    for (size_t i = 0; i < nodes.size(); ++i) {
-        const Node& n = nodes[i];
-        std::cout << "Node " << n.id << " ( " << n.pos.x << ", " << n.pos.y << ") -> ";
+EdgeIdx Graph::addEdge(NodeIdx src, NodeIdx dst, float weight) {
+    assert(src < nodeCount() && dst < nodeCount());
+    assert(edgeCount() < maxEdges);
+    const EdgeIdx idx = static_cast<EdgeIdx>(edgeCount());
 
-        if (adj[i].empty()) {
+    edges_.push_back({src, dst, weight});
+    adj_[src].push_back({dst, idx});
+
+    if (!directed_)
+        adj_[dst].push_back({src, idx});
+
+    return idx;
+}
+
+void Graph::print() const {
+    std::cout << "Graph Summary: " << nodeCount() << " nodes, " << edgeCount() << " edges\n\n";
+    for (NodeIdx i = 0; i < nodeCount(); ++i) {
+        const auto& [id, pos] = nodes_[i];
+        std::cout << "Node " << id << " ( " << pos.x << ", " << pos.y << ") -> ";
+        if (adj_[i].empty())
             std::cout << "(none)";
-        } else {
-            for (const auto& edge : adj[i]) {
-                auto& dst = nodes[edge.dst];
-                std::cout << dst.id << " ";
-            }
-        }
-
-        std::cout << "\n";
+        for (const auto& entry : adj_[i])
+            std::cout << nodes_[entry.dst].id << ' ';
+        std::cout << '\n';
     }
-
-    std::cout << std::endl;
+    std::cout << '\n';
 }
 
-// FIXME: move to layout
 void Graph::randomizePos(float w, float h) {
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_real_distribution<float> distX(-w / 2.0f, w / 2.0f);
     std::uniform_real_distribution<float> distY(-h / 2.0f, h / 2.0f);
-    for (auto& n : nodes) {
+    for (auto& n : nodes_) {
         n.pos = {distX(gen), distY(gen)};
     }
 }
 
-// FIXME: move to layout
 void Graph::gridLayout(float width, float height, int cols) {
-    const std::size_t nodeCount = nodes.size();
-    if (nodeCount == 0)
+    if (empty())
         return;
 
-    const std::size_t columns = cols > 0
-        ? static_cast<std::size_t>(cols)
-        : static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(nodeCount))));
-    const std::size_t rows = 1 + (nodeCount - 1) / columns;
+    if (cols <= 0)
+        cols = static_cast<int>(std::ceil(std::sqrt(nodeCount())));
 
-    const float cellWidth = width / static_cast<float>(columns);
-    const float cellHeight = height / static_cast<float>(rows);
+    const auto columns = static_cast<NodeIdx>(cols);
+    const auto rows = 1 + (nodeCount() - 1) / columns;
+    const float cellWidth = width / columns;
+    const float cellHeight = height / rows;
 
-    for (NodeIdx i = 0; i < nodeCount; ++i) {
-        const auto row = static_cast<float>(i / columns);
-        const auto col = static_cast<float>(i % columns);
-
-        nodes[i].pos = {col * cellWidth - width / 2 + cellWidth / 2,
-                             row * cellHeight - height / 2 + cellHeight / 2};
+    for (NodeIdx i = 0; i < nodeCount(); ++i) {
+        const auto row = i / columns;
+        const auto col = i % columns;
+        nodes_[i].pos = {(col + 0.5f) * cellWidth - width / 2,
+                         (row + 0.5f) * cellHeight - height / 2};
     }
 }
 
-void Graph::dijkstra(NodeIdx src, std::vector<float>& dist) {
-    std::fill(dist.begin(), dist.end(), std::numeric_limits<float>::infinity());
+void Graph::dijkstra(NodeIdx src, std::vector<float>& dist) const {
+    if (src >= nodeCount())
+        throw std::out_of_range("Unknown source index");
+
+    dist.assign(nodeCount(), std::numeric_limits<float>::infinity());
     dist[src] = 0.0f;
 
     using PQItem = std::pair<float, NodeIdx>;
@@ -119,58 +125,53 @@ void Graph::dijkstra(NodeIdx src, std::vector<float>& dist) {
     pq.push({0.0f, src});
 
     while (!pq.empty()) {
-        auto [d, u] = pq.top();
+        const auto [d, u] = pq.top();
         pq.pop();
 
         if (d > dist[u])
             continue;
 
-        for (const auto& neighbor : adj[u]) {
-            const NodeIdx v = neighbor.dst;
-            float alt = dist[u] + neighbor.weight;
-
-            if (alt < dist[v]) {
-                dist[v] = alt;
-                pq.push({alt, v});
+        for (const auto& [v, edge] : adj_[u]) {
+            const float candidate = d + edges_[edge].weight;
+            if (candidate < dist[v]) {
+                dist[v] = candidate;
+                pq.emplace(candidate, v);
             }
         }
     }
 }
 
-std::vector<std::vector<float>> Graph::computeAllPairsShortestPaths() {
-    size_t V = nodes.size();
-    std::vector<std::vector<float>> allPairs(V,
-                                             std::vector<float>(V, std::numeric_limits<float>::infinity()));
+std::vector<std::vector<float>> Graph::computeAllPairsShortestPaths() const {
+    const auto n = nodeCount();
+    std::vector<std::vector<float>> allPairs(n);
+    const bool unitWeights =
+        std::ranges::all_of(edges_, [](const Edge& edge) { return edge.weight == 1.0f; });
 
-    const bool unitWeights = std::all_of(adj.begin(), adj.end(), [](const auto& neighbors) {
-        return std::all_of(neighbors.begin(), neighbors.end(), [](const NodeAdj& edge) {
-            return edge.weight == 1.0f;
-        });
-    });
+    if (!unitWeights) {
+        for (NodeIdx src = 0; src < n; ++src)
+            dijkstra(src, allPairs[src]);
+        return allPairs;
+    }
 
     std::vector<NodeIdx> queue;
-    queue.reserve(V);
-    for (NodeIdx i = 0; i < V; ++i) {
-        auto& dist = allPairs[i];
-        if (!unitWeights) {
-            dijkstra(i, dist);
-            continue;
-        }
-
+    queue.reserve(n);
+    for (NodeIdx src = 0; src < n; ++src) {
+        auto& dist = allPairs[src];
+        dist.assign(n, std::numeric_limits<float>::infinity());
+        dist[src] = 0.0f;
         queue.clear();
-        queue.push_back(i);
-        dist[i] = 0.0f;
+        queue.push_back(src);
 
         for (std::size_t head = 0; head < queue.size(); ++head) {
             const NodeIdx u = queue[head];
-            for (const auto& neighbor : adj[u]) {
-                if (std::isfinite(dist[neighbor.dst]))
+            for (const auto& entry : adj_[u]) {
+                const NodeIdx v = entry.dst;
+                if (std::isfinite(dist[v]))
                     continue;
-                dist[neighbor.dst] = dist[u] + 1.0f;
-                queue.push_back(neighbor.dst);
+                dist[v] = dist[u] + 1.0f;
+                queue.push_back(v);
             }
         }
     }
-
     return allPairs;
 }

@@ -5,14 +5,14 @@
 
 void FruchtermanReingold::computeRepulsiveForces(const Graph& graph, std::vector<Vec2>& forces,
                                                float k) const {
-    const auto V = graph.nodes.size();
+    const auto V = graph.nodeCount();
     for (NodeIdx i = 0; i < V; ++i) {
         for (NodeIdx j = 0; j < V; ++j) {
             if (i == j) {
                 continue;
             }
 
-            const Vec2 delta = graph.nodes[i].pos - graph.nodes[j].pos;
+            const Vec2 delta = graph.position(i) - graph.position(j);
             const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
             const float force = fr(dist, k);
             forces[i] += (delta / dist) * force;
@@ -22,9 +22,9 @@ void FruchtermanReingold::computeRepulsiveForces(const Graph& graph, std::vector
 
 void FruchtermanReingold::computeAttractiveForces(const Graph& graph, std::vector<Vec2>& forces,
                                                 float k) const {
-    for (NodeIdx i = 0; i < graph.nodes.size(); ++i) {
-        for (const auto& edge : graph.adj[i]) {
-            const Vec2 delta = graph.nodes[i].pos - graph.nodes[edge.dst].pos;
+    for (NodeIdx i = 0; i < graph.nodeCount(); ++i) {
+        for (const auto& edge : graph.neighbors(i)) {
+            const Vec2 delta = graph.position(i) - graph.position(edge.dst);
             const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
             const float force = fa(dist, k);
             forces[i] -= (delta / dist) * force;
@@ -34,17 +34,17 @@ void FruchtermanReingold::computeAttractiveForces(const Graph& graph, std::vecto
 
 void FruchtermanReingold::updatePositions(Graph& g, const std::vector<Vec2>& forces,
                                          float temperature) const {
-    for (NodeIdx i = 0; i < g.nodes.size(); ++i) {
+    for (NodeIdx i = 0; i < g.nodeCount(); ++i) {
         const float disp = std::sqrt(forces[i].lengthSquared());
         if (disp > EPSILON) {
             const float step = std::min(disp, temperature);
-            g.nodes[i].pos += (forces[i] / disp) * step;
+            g.position(i) += (forces[i] / disp) * step;
         }
     }
 }
 
 void FruchtermanReingold::apply(Graph& g) {
-    const auto V = g.nodes.size();
+    const auto V = g.nodeCount();
     if (V == 0 || cfg_.width <= 0.0f || cfg_.height <= 0.0f) {
         return;
     }

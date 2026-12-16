@@ -2,7 +2,6 @@
 #include "camera.hpp"
 #include "graph.hpp"
 #include <array>
-#include <cassert>
 #include <cmath>
 #include <glad/glad.h>
 #include <limits>
@@ -45,8 +44,8 @@ std::expected<GLuint, const char*> uploadBuffer(const std::vector<Element>& data
 
 std::expected<GLuint, const char*> uploadNodeBuffer(const Graph& graph) {
     std::vector<Position> positions;
-    positions.reserve(graph.nodes.size());
-    for (const auto& node : graph.nodes) {
+    positions.reserve(graph.nodeCount());
+    for (const auto& node : graph.nodes()) {
         positions.push_back({node.pos.x, node.pos.y});
     }
     return uploadBuffer(positions, GL_DYNAMIC_DRAW);
@@ -85,21 +84,17 @@ void Render::deleteGeometry(GLuint vao, GLuint positions, GLuint indices) {
 }
 
 std::expected<void, const char*> Render::uploadGraph(const Graph& graph) {
-    assert(graph.nodes.size() == graph.adj.size());
-
     constexpr auto maxDrawCount = static_cast<std::size_t>(std::numeric_limits<GLsizei>::max());
-    const auto edgeCount = graph.getEdgeCount();
-    if (graph.nodes.size() > maxDrawCount || edgeCount > maxDrawCount / 2) {
+    const auto edgeCount = graph.edgeCount();
+    if (graph.nodeCount() > maxDrawCount || edgeCount > maxDrawCount / 2) {
         return std::unexpected("Graph exceeds the OpenGL draw count limit.");
     }
 
     std::vector<GLuint> indices;
     indices.reserve(2 * edgeCount);
-    for (NodeIdx src = 0; src < graph.nodes.size(); ++src) {
-        for (const auto& edge : graph.edgesFrom(src)) {
-            indices.push_back(static_cast<GLuint>(src));
-            indices.push_back(static_cast<GLuint>(edge.dst));
-        }
+    for (const auto& edge : graph.edges()) {
+        indices.push_back(edge.src);
+        indices.push_back(edge.dst);
     }
 
     const auto positions = uploadNodeBuffer(graph);
@@ -123,13 +118,13 @@ std::expected<void, const char*> Render::uploadGraph(const Graph& graph) {
     vao_ = *vao;
     positions_ = *positions;
     indices_ = *indexBuffer;
-    nodeCount_ = static_cast<GLsizei>(graph.nodes.size());
+    nodeCount_ = static_cast<GLsizei>(graph.nodeCount());
     indexCount_ = static_cast<GLsizei>(indices.size());
     return {};
 }
 
 std::expected<void, const char*> Render::uploadPositions(const Graph& graph) {
-    if (graph.nodes.size() != static_cast<std::size_t>(nodeCount_)) {
+    if (graph.nodeCount() != static_cast<std::size_t>(nodeCount_)) {
         return std::unexpected("Node count changed. Upload the full graph first.");
     }
 

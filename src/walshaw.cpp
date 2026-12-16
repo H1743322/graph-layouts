@@ -7,7 +7,7 @@
 // TODO: coarsening
 void Walshaw::apply(Graph& g) {
 
-    const size_t V = g.nodes.size();
+    const size_t V = g.nodeCount();
     if (V == 0) {
         return;
     }
@@ -23,7 +23,7 @@ void Walshaw::apply(Graph& g) {
 
         converged = 1;
         for (size_t i = 0; i < V; i++) {
-            Vec2& pos = g.nodes[i].pos;
+            Vec2& pos = g.position(i);
             Vec2 force;
 
             // Repulsive
@@ -31,14 +31,14 @@ void Walshaw::apply(Graph& g) {
                 if (i == j)
                     continue;
 
-                const Vec2 delta = g.nodes[j].pos - pos;
+                const Vec2 delta = g.position(j) - pos;
                 const float dist = std::sqrt(delta.lengthSquared() + EPSILON);
                 force += (delta / dist) * fr(dist, 1.0f, cfg_.C, K);
             }
 
             // Attractive
-            for (const auto& edge : g.adj[i]) {
-                const Vec2 delta = g.nodes[edge.dst].pos - pos;
+            for (const auto& edge : g.neighbors(i)) {
+                const Vec2 delta = g.position(edge.dst) - pos;
                 const float dist = std::sqrt(delta.lengthSquared() + EPSILON);
                 force += (delta / dist) * fa(dist, K);
             }
