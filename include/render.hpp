@@ -6,7 +6,7 @@ struct Camera2D;
 class Graph;
 
 struct RenderOptions {
-    float nodeSize = 5.0f;
+    float nodeSize = 0.0f;
     bool showOrigin = true;
     bool showGrid = true;
 };

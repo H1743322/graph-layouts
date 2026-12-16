@@ -57,8 +57,6 @@ class Graph {
     std::span<const AdjEntry> neighbors(NodeIdx idx) const { return adj_.at(idx); }
     std::size_t degree(NodeIdx idx) const { return neighbors(idx).size(); }
 
-    void dijkstra(NodeIdx src, std::vector<float>& dist) const;
-    std::vector<std::vector<float>> computeAllPairsShortestPaths() const;
     void print() const;
     void randomizePos(float w, float h);
     void gridLayout(float width, float height, int cols = 0);

@@ -3,8 +3,6 @@
 #include <cassert>
 #include <cmath>
 #include <iostream>
-#include <limits>
-#include <queue>
 #include <random>
 #include <stdexcept>
 
@@ -111,67 +109,4 @@ void Graph::gridLayout(float width, float height, int cols) {
         nodes_[i].pos = {(col + 0.5f) * cellWidth - width / 2,
                          (row + 0.5f) * cellHeight - height / 2};
     }
-}
-
-void Graph::dijkstra(NodeIdx src, std::vector<float>& dist) const {
-    if (src >= nodeCount())
-        throw std::out_of_range("Unknown source index");
-
-    dist.assign(nodeCount(), std::numeric_limits<float>::infinity());
-    dist[src] = 0.0f;
-
-    using PQItem = std::pair<float, NodeIdx>;
-    std::priority_queue<PQItem, std::vector<PQItem>, std::greater<>> pq;
-    pq.push({0.0f, src});
-
-    while (!pq.empty()) {
-        const auto [d, u] = pq.top();
-        pq.pop();
-
-        if (d > dist[u])
-            continue;
-
-        for (const auto& [v, edge] : adj_[u]) {
-            const float candidate = d + edges_[edge].weight;
-            if (candidate < dist[v]) {
-                dist[v] = candidate;
-                pq.emplace(candidate, v);
-            }
-        }
-    }
-}
-
-std::vector<std::vector<float>> Graph::computeAllPairsShortestPaths() const {
-    const auto n = nodeCount();
-    std::vector<std::vector<float>> allPairs(n);
-    const bool unitWeights =
-        std::ranges::all_of(edges_, [](const Edge& edge) { return edge.weight == 1.0f; });
-
-    if (!unitWeights) {
-        for (NodeIdx src = 0; src < n; ++src)
-            dijkstra(src, allPairs[src]);
-        return allPairs;
-    }
-
-    std::vector<NodeIdx> queue;
-    queue.reserve(n);
-    for (NodeIdx src = 0; src < n; ++src) {
-        auto& dist = allPairs[src];
-        dist.assign(n, std::numeric_limits<float>::infinity());
-        dist[src] = 0.0f;
-        queue.clear();
-        queue.push_back(src);
-
-        for (std::size_t head = 0; head < queue.size(); ++head) {
-            const NodeIdx u = queue[head];
-            for (const auto& entry : adj_[u]) {
-                const NodeIdx v = entry.dst;
-                if (std::isfinite(dist[v]))
-                    continue;
-                dist[v] = dist[u] + 1.0f;
-                queue.push_back(v);
-            }
-        }
-    }
-    return allPairs;
 }

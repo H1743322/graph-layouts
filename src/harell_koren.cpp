@@ -1,6 +1,7 @@
 #include "harell_koren.hpp"
 #include "bin_heap.hpp"
 #include "stopwatch.hpp"
+#include "graph_algorithms.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -23,7 +24,7 @@ void HarellKoren::apply(Graph& g) {
 
     const Stopwatch apspTimer;
     // PERF: not memory optimized
-    const auto dist = g.computeAllPairsShortestPaths();
+    const auto dist = allPairsShortestPaths(g);
 
     const double apspSeconds = apspTimer.seconds();
     computeLAndK(dist, L0);

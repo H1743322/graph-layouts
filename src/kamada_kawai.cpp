@@ -1,4 +1,5 @@
 #include "kamada_kawai.hpp"
+#include "graph_algorithms.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -28,7 +29,7 @@ void KamadaKawai::apply(Graph& g) {
         return;
 
     float L0 = std::max(cfg_.width, cfg_.height) / 2;
-    const auto dist = g.computeAllPairsShortestPaths();
+    const auto dist = allPairsShortestPaths(g);
     computeLAndK(dist, L0, cfg_.K);
     auto initEn = computeEnergy(g);
 
