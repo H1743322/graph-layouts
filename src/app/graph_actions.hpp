@@ -1,10 +1,10 @@
 #pragma once
 
-#include "eades.hpp"
-#include "fruchterman_reingold.hpp"
-#include "harell_koren.hpp"
-#include "kamada_kawai.hpp"
-#include "walshaw.hpp"
+#include "layouts/eades.hpp"
+#include "layouts/fruchterman_reingold.hpp"
+#include "layouts/harell_koren.hpp"
+#include "layouts/kamada_kawai.hpp"
+#include "layouts/walshaw.hpp"
 #include <expected>
 #include <string>
 

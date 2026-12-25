@@ -177,11 +177,11 @@ void UIManager::renderGraphLoader(UiAction& action) {
         break;
     case GraphSource::Grid:
     case GraphSource::Torus:
-        ImGui::SliderInt("Width Nodes", &graphLoadSettings_.gridWidth, 1, 100);
-        ImGui::SliderInt("Height Nodes", &graphLoadSettings_.gridHeight, 1, 100);
+        ImGui::SliderInt("Width Nodes", &graphLoadSettings_.gridWidth, 1, 200);
+        ImGui::SliderInt("Height Nodes", &graphLoadSettings_.gridHeight, 1, 200);
         break;
     case GraphSource::Sierpinski:
-        ImGui::SliderInt("Depth", &graphLoadSettings_.sierpinskiDepth, 0, 8);
+        ImGui::SliderInt("Depth", &graphLoadSettings_.sierpinskiDepth, 0, 9);
         break;
     }
     if (ImGui::Button("Load Graph")) {
