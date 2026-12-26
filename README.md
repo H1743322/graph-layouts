@@ -20,12 +20,23 @@ make buildAll
 make
 ```
 
-## Example
+## Examples
+
+### 30 × 40 torus · Harel–Koren
+
+![30 × 40 torus](docs/torus30x40_hk.png)
+
+### Sierpiński triangle at depth 5 · Kamada–Kawai
+
+![Sierpiński triangle](docs/sierpinski5_kk.png)
+
+### 3elt · Harel–Koren
 
 ![3elt](docs/3elt_hk.png)
+
+### 4elt · Harel–Koren
+
 ![4elt](docs/4elt_hk.png)
-![torus30x40](docs/torus30x40_hk.png)
-![sierpinski5_kk](docs/sierpinski5_kk.png)
 
 ## References
 - D. Harel, Y. Koren.
