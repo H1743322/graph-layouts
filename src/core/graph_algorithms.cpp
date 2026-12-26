@@ -1,16 +1,16 @@
 #include "graph_algorithms.hpp"
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <functional>
 #include <limits>
 #include <queue>
 #include <stdexcept>
 
-static void bfs(const Graph& g, NodeIdx src, Distances& dist, std::vector<NodeIdx>& queue) {
-    assert(src < g.nodeCount());
+static Distances bfs(const Graph& g, NodeIdx src, std::vector<NodeIdx>& queue) {
+    if (!g.hasNode(src))
+        throw std::out_of_range("Invalid source node");
 
-    dist.assign(g.nodeCount(), std::numeric_limits<float>::infinity());
+    Distances dist(g.nodeCount(), std::numeric_limits<float>::infinity());
     dist[src] = 0.0f;
     queue.clear();
     queue.push_back(src);
@@ -26,17 +26,19 @@ static void bfs(const Graph& g, NodeIdx src, Distances& dist, std::vector<NodeId
             queue.push_back(v);
         }
     }
+    return dist;
 }
 
-void bfs(const Graph& g, NodeIdx src, Distances& dist) {
+Distances bfs(const Graph& g, NodeIdx src) {
     std::vector<NodeIdx> queue;
-    bfs(g, src, dist, queue);
+    return bfs(g, src, queue);
 }
 
-void dijkstra(const Graph& g, NodeIdx src, Distances& dist) {
-    assert(src < g.nodeCount());
+Distances dijkstra(const Graph& g, NodeIdx src) {
+    if (!g.hasNode(src))
+        throw std::out_of_range("Invalid source node");
 
-    dist.assign(g.nodeCount(), std::numeric_limits<float>::infinity());
+    Distances dist(g.nodeCount(), std::numeric_limits<float>::infinity());
     dist[src] = 0.0f;
 
     using Item = std::pair<float, NodeIdx>;
@@ -52,8 +54,8 @@ void dijkstra(const Graph& g, NodeIdx src, Distances& dist) {
 
         for (const auto& [v, edge] : g.neighbors(u)) {
             const float weight = g.edge(edge).weight;
-            if (weight < 0)
-                throw std::invalid_argument("Dijkstra requires nonnegative edge weights");
+            if (!std::isfinite(weight) || weight < 0)
+                throw std::invalid_argument("Dijkstra requires finite, nonnegative edge weights");
             const float candidate = d + weight;
             if (candidate < dist[v]) {
                 dist[v] = candidate;
@@ -61,6 +63,7 @@ void dijkstra(const Graph& g, NodeIdx src, Distances& dist) {
             }
         }
     }
+    return dist;
 }
 
 DistanceMatrix allPairsShortestPaths(const Graph& g) {
@@ -73,10 +76,7 @@ DistanceMatrix allPairsShortestPaths(const Graph& g) {
         queue.reserve(g.nodeCount());
 
     for (NodeIdx src = 0; src < g.nodeCount(); ++src) {
-        if (unitWeights)
-            bfs(g, src, distances[src], queue);
-        else
-            dijkstra(g, src, distances[src]);
+        distances[src] = unitWeights ? bfs(g, src, queue) : dijkstra(g, src);
     }
     return distances;
 }

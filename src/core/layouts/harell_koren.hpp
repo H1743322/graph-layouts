@@ -1,4 +1,5 @@
 #pragma once
+#include "graph_algorithms.hpp"
 #include "layout.hpp"
 
 struct HarellKorenConf {
@@ -30,19 +31,19 @@ class HarellKoren : public Layout {
     ~HarellKoren() override = default;
     void apply(Graph& g) override;
 
-    std::vector<NodeIdx> kCenters(const Graph& g, const std::vector<std::vector<float>>& dist, std::size_t k);
-    void computeLAndK(const std::vector<std::vector<float>>& dist, float L0);
+    std::vector<NodeIdx> kCenters(const Graph& g, const DistanceMatrix& dist, std::size_t k);
+    void computeLAndK(const DistanceMatrix& dist, float L0);
 
-    float computeRadius(const std::vector<NodeIdx>& centers, const std::vector<std::vector<float>>& dist,
+    float computeRadius(const std::vector<NodeIdx>& centers, const DistanceMatrix& dist,
                         float rad);
 
     void localLayout(Graph& g, const std::vector<NodeIdx>& centers,
-                     const std::vector<std::vector<float>>& dist, float radius);
+                     const DistanceMatrix& dist, float radius);
 
     NodeEnergy computeDeltaK(const Graph& g, NodeIdx v, const std::vector<NodeIdx>& neighborhood);
     std::vector<std::vector<NodeIdx>> computeKNeighborhoods(
-        const std::vector<NodeIdx>& centers, const std::vector<std::vector<float>>& dist, float radius);
+        const std::vector<NodeIdx>& centers, const DistanceMatrix& dist, float radius);
 
     void placeAroundCenters(Graph& g, const std::vector<NodeIdx>& centers,
-                            const std::vector<std::vector<float>>& dist);
+                            const DistanceMatrix& dist);
 };

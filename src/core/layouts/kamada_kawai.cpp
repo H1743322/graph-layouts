@@ -94,7 +94,7 @@ float KamadaKawai::computeEnergy(const Graph& g) const {
                 continue;
             }
             const Vec2 offset = g.position(m) - g.position(i);
-            const float dist = std::max(std::sqrt(offset.lengthSquared()), EPSILON);
+            const float dist = std::max(offset.length(), EPSILON);
             const float length = L_[m][i];
             const float stiffness = K_[m][i];
             const float delta = dist - length;
@@ -113,17 +113,17 @@ std::vector<float> KamadaKawai::computeEnergyAllNodes(const Graph& g) const {
                 continue;
             }
             const Vec2 offset = g.position(m) - g.position(i);
-            const float dist = std::max(std::sqrt(offset.lengthSquared()), EPSILON);
+            const float dist = std::max(offset.length(), EPSILON);
             const float length = L_[m][i];
             const float stiffness = K_[m][i];
             gradient += (offset - (offset * length) / dist) * stiffness;
         }
-        nodeEnergy[m] = std::sqrt(gradient.lengthSquared());
+        nodeEnergy[m] = gradient.length();
     }
     return nodeEnergy;
 }
 
-void KamadaKawai::computeLAndK(const std::vector<std::vector<float>>& dist, float L0, float k) {
+void KamadaKawai::computeLAndK(const DistanceMatrix& dist, float L0, float k) {
     size_t V = dist.size();
     L_.assign(V, std::vector<float>(V, 0.0f));
     K_.assign(V, std::vector<float>(V, 0.0f));

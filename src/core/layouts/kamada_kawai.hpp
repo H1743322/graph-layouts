@@ -1,4 +1,5 @@
 #pragma once
+#include "graph_algorithms.hpp"
 #include "layout.hpp"
 
 struct KamadaKawaiConf {
@@ -17,7 +18,7 @@ class KamadaKawai : public Layout {
     std::vector<std::vector<float>> L_;
     std::vector<std::vector<float>> K_;
 
-    void computeLAndK(const std::vector<std::vector<float>>& dist, float L0, float k);
+    void computeLAndK(const DistanceMatrix& dist, float L0, float k);
     std::vector<float> computeEnergyAllNodes(const Graph& g) const;
     float computeEnergy(const Graph& g) const;
 

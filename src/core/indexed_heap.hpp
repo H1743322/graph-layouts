@@ -6,14 +6,12 @@
 #include <stdexcept>
 #include <vector>
 
-template <typename T, typename Compare = std::less<T>> class BinHeap {
+template <typename T, typename Compare = std::less<T>> class IndexedHeap {
   private:
     std::vector<T> heap_;
     static constexpr std::size_t missing = std::numeric_limits<std::size_t>::max();
     std::vector<std::size_t> indices_;
     Compare cmp_;
-    // TODO: Decouple .node
-    // KeyFn key_;
 
     void swap(std::size_t i, std::size_t j) {
         std::swap(heap_[i], heap_[j]);
@@ -49,10 +47,13 @@ template <typename T, typename Compare = std::less<T>> class BinHeap {
     }
 
   public:
-    explicit BinHeap(std::size_t size) : indices_(size, missing) {}
+    explicit IndexedHeap(std::size_t size) : indices_(size, missing) {}
 
     void push(const T& item) {
         auto& index = indices_.at(item.node);
+        if (index != missing)
+            throw std::invalid_argument("Node already in heap");
+
         const std::size_t idx = heap_.size();
         heap_.push_back(item);
         index = idx;
@@ -74,28 +75,30 @@ template <typename T, typename Compare = std::less<T>> class BinHeap {
         return top;
     }
 
-    void update(std::size_t node, const T& newItem) {
-        const std::size_t idx = indices_.at(node);
+    void update(const T& item) {
+        const std::size_t idx = indices_.at(item.node);
         if (idx == missing)
-            throw std::runtime_error("Invalid index for update");
-        const bool priorityIncreased = cmp_(heap_[idx], newItem);
-        heap_[idx] = newItem;
+            throw std::out_of_range("Node not in heap");
+        const bool priorityIncreased = cmp_(heap_[idx], item);
+        heap_[idx] = item;
         if (priorityIncreased)
             siftUp(idx);
         else
             siftDown(idx);
     }
-    T top() const {
+
+    const T& top() const {
         if (heap_.empty())
             throw std::runtime_error("Heap is empty");
         return heap_.front();
     }
 
-    T get(std::size_t node) const {
+    const T& get(std::size_t node) const {
         const std::size_t idx = indices_.at(node);
         if (idx == missing)
-            throw std::runtime_error("Value not in heap");
+            throw std::out_of_range("Node not in heap");
         return heap_[idx];
     }
-    bool empty() const { return heap_.empty(); }
+
+    bool empty() const noexcept { return heap_.empty(); }
 };

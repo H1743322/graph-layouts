@@ -35,7 +35,7 @@ void FruchtermanReingold::computeAttractiveForces(const Graph& graph, std::vecto
 void FruchtermanReingold::updatePositions(Graph& g, const std::vector<Vec2>& forces,
                                          float temperature) const {
     for (NodeIdx i = 0; i < g.nodeCount(); ++i) {
-        const float disp = std::sqrt(forces[i].lengthSquared());
+        const float disp = forces[i].length();
         if (disp > EPSILON) {
             const float step = std::min(disp, temperature);
             g.position(i) += (forces[i] / disp) * step;
