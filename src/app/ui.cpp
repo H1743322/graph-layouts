@@ -211,6 +211,11 @@ static void drawParameters(auto& config) {
     if constexpr (hasDimensions) {
         ImGui::InputFloat("Width", &config.width);
         ImGui::InputFloat("Height", &config.height);
+        if (ImGui::Button("Use Window Size")) {
+            const auto size = ImGui::GetIO().DisplaySize;
+            config.width = size.x;
+            config.height = size.y;
+        }
     }
     drawControls(config);
 
