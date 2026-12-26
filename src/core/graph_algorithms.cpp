@@ -5,6 +5,7 @@
 #include <functional>
 #include <limits>
 #include <queue>
+#include <stdexcept>
 
 static void bfs(const Graph& g, NodeIdx src, Distances& dist, std::vector<NodeIdx>& queue) {
     assert(src < g.nodeCount());
@@ -50,7 +51,10 @@ void dijkstra(const Graph& g, NodeIdx src, Distances& dist) {
             continue;
 
         for (const auto& [v, edge] : g.neighbors(u)) {
-            const float candidate = d + g.edge(edge).weight;
+            const float weight = g.edge(edge).weight;
+            if (weight < 0)
+                throw std::invalid_argument("Dijkstra requires nonnegative edge weights");
+            const float candidate = d + weight;
             if (candidate < dist[v]) {
                 dist[v] = candidate;
                 queue.emplace(candidate, v);

@@ -1,57 +1,42 @@
 #include "graph_actions.hpp"
+#include "graph_generators.hpp"
 #include "graph_loader.hpp"
 #include "layouts/layout.hpp"
 #include "stopwatch.hpp"
-#include <cstdint>
 #include <cstdio>
 #include <iterator>
-#include <limits>
 #include <print>
+#include <stdexcept>
 #include <utility>
 
 std::expected<Graph, std::string> loadGraph(const GraphLoadSettings& settings, bool directed,
                                             float width, float height) {
     Graph loaded(directed);
-    switch (settings.source) {
-    case GraphSource::File:
-        if (settings.filePath.empty()) {
-            return std::unexpected("Select a graph file first.");
+    try {
+        switch (settings.source) {
+        case GraphSource::File: {
+            if (settings.filePath.empty())
+                return std::unexpected("Select a graph file first.");
+            auto result = loadGraph(settings.filePath, directed);
+            if (!result)
+                return std::unexpected(std::move(result.error()));
+            loaded = std::move(*result);
+            std::println(stderr, "[graph] Loaded {} (vertices={}, edges={})", settings.filePath,
+                         loaded.nodeCount(), loaded.edgeCount());
+            break;
         }
-        if (auto result = loadGraphPath(loaded, settings.filePath); !result) {
-            return std::unexpected(std::move(result.error()));
+        case GraphSource::Grid:
+            loaded = makeGrid(settings.gridHeight, settings.gridWidth, directed);
+            break;
+        case GraphSource::Torus:
+            loaded = makeTorus(settings.gridHeight, settings.gridWidth, directed);
+            break;
+        case GraphSource::Sierpinski:
+            loaded = makeSierpinski(settings.sierpinskiDepth, directed);
+            break;
         }
-        break;
-    case GraphSource::Grid:
-    case GraphSource::Torus:
-        if (settings.gridWidth <= 0 || settings.gridHeight <= 0) {
-            return std::unexpected("Graph dimensions must be positive.");
-        }
-        if (static_cast<std::int64_t>(settings.gridWidth) * settings.gridHeight >
-            std::numeric_limits<int>::max()) {
-            return std::unexpected("Graph dimensions overflow the integer node count.");
-        }
-        if (settings.source == GraphSource::Grid) {
-            buildGrid(loaded, settings.gridWidth, settings.gridHeight);
-        } else {
-            buildTorus(loaded, settings.gridWidth, settings.gridHeight);
-        }
-        break;
-    case GraphSource::Sierpinski: {
-        if (settings.sierpinskiDepth < 0) {
-            return std::unexpected("Sierpinski depth cannot be negative.");
-        }
-        std::int64_t triangles = 1;
-        std::int64_t lastNodeId = 2;
-        for (int level = 0; level < settings.sierpinskiDepth; ++level) {
-            lastNodeId += 3 * triangles;
-            if (lastNodeId > std::numeric_limits<int>::max()) {
-                return std::unexpected("Sierpinski depth overflows the integer node IDs.");
-            }
-            triangles *= 3;
-        }
-        buildSierpinski(loaded, settings.sierpinskiDepth);
-        break;
-    }
+    } catch (const std::logic_error& error) {
+        return std::unexpected(error.what());
     }
 
     randomLayout(loaded, width, height);

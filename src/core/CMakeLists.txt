@@ -1,6 +1,8 @@
 add_library(core_lib STATIC
     graph.cpp
     graph_algorithms.cpp
+    graph_generators.cpp
+    graph_loader.cpp
     layouts/layout.cpp
     layouts/eades.cpp
     layouts/fruchterman_reingold.cpp
