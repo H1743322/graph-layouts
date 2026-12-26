@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <system_error>
+#include <utility>
 
 constexpr int iterationSliderMax = 1'000;
 constexpr ImGuiSliderFlags logarithmicSliderFlags =
@@ -126,35 +127,31 @@ void UIManager::refreshFileNames() {
         fileError_ = graphDirectory_ + ": " + error.message();
     }
     std::ranges::sort(fileNames_);
-
-    const auto selectedName =
-        std::filesystem::path(graphLoadSettings_.filePath).filename().string();
-    if (std::ranges::find(fileNames_, selectedName) == fileNames_.end()) {
-        graphLoadSettings_.filePath.clear();
-    }
 }
 
 void UIManager::renderFileNames() {
+    auto& filePath = graphLoadSettings_.filePath;
     if (ImGui::InputText("File Path", &graphDirectory_)) {
         fileNames_.clear();
-        graphLoadSettings_.filePath.clear();
+        filePath.clear();
         fileError_.clear();
     }
+
+    const auto selectedName = std::filesystem::path(filePath).filename().string();
     if (ImGui::Button("Refresh")) {
         refreshFileNames();
+        if (!std::ranges::contains(fileNames_, selectedName))
+            filePath.clear();
     }
     if (!fileError_.empty()) {
         ImGui::TextWrapped("%s", fileError_.c_str());
     }
 
     if (ImGui::BeginListBox("Files")) {
-        const auto selectedName =
-            std::filesystem::path(graphLoadSettings_.filePath).filename().string();
         for (const auto& fileName : fileNames_) {
             const bool isSelected = fileName == selectedName;
             if (ImGui::Selectable(fileName.c_str(), isSelected)) {
-                graphLoadSettings_.filePath =
-                    (std::filesystem::path(graphDirectory_) / fileName).string();
+                filePath = (std::filesystem::path(graphDirectory_) / fileName).string();
             }
             if (isSelected) {
                 ImGui::SetItemDefaultFocus();
@@ -165,13 +162,31 @@ void UIManager::renderFileNames() {
 }
 
 void UIManager::renderGraphLoader(UiAction& action) {
-    constexpr const char* sourceNames[] = {"File Path", "Grid", "Sierpinski", "Torus"};
-    int selected = static_cast<int>(graphLoadSettings_.source);
-    if (ImGui::Combo("Sources Name", &selected, sourceNames, IM_ARRAYSIZE(sourceNames))) {
-        graphLoadSettings_.source = static_cast<GraphSource>(selected);
+    static constexpr std::pair<GraphSource, const char*> sources[] = {
+        {GraphSource::File, "File Path"},
+        {GraphSource::Grid, "Grid"},
+        {GraphSource::Sierpinski, "Sierpinski"},
+        {GraphSource::Torus, "Torus"},
+    };
+
+    auto& selected = graphLoadSettings_.source;
+    const char* preview = "";
+    for (const auto& [source, label] : sources) {
+        if (source == selected)
+            preview = label;
     }
 
-    switch (graphLoadSettings_.source) {
+    if (ImGui::BeginCombo("Sources Name", preview)) {
+        for (const auto& [source, label] : sources) {
+            if (ImGui::Selectable(label, source == selected))
+                selected = source;
+            if (source == selected)
+                ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+
+    switch (selected) {
     case GraphSource::File:
         renderFileNames();
         break;
@@ -189,58 +204,64 @@ void UIManager::renderGraphLoader(UiAction& action) {
     }
 }
 
-void UIManager::renderLayout(UiAction& action, bool hasNodes) {
-    int selected = static_cast<int>(layoutSettings_.kind);
-    if (ImGui::Combo("Layout Name", &selected, layoutNames, IM_ARRAYSIZE(layoutNames))) {
-        layoutSettings_.kind = static_cast<LayoutKind>(selected);
+static void drawParameters(auto& config) {
+    constexpr bool hasDimensions = requires { config.width; config.height; };
+
+    ImGui::SeparatorText("Parameters");
+    if constexpr (hasDimensions) {
+        ImGui::InputFloat("Width", &config.width);
+        ImGui::InputFloat("Height", &config.height);
     }
-    const auto draw = [&action, hasNodes](auto& config) {
-        ImGui::SeparatorText("Parameters");
-        if constexpr (requires {
-                          config.width;
-                          config.height;
-                      }) {
-            ImGui::InputFloat("Width", &config.width);
-            ImGui::InputFloat("Height", &config.height);
-        }
-        drawControls(config);
+    drawControls(config);
 
-        ImGui::BeginDisabled(!hasNodes);
-        if (ImGui::Button("Apply")) {
-            action = UiAction::ApplyLayout;
-        }
-        ImGui::EndDisabled();
+    if (ImGui::Button("Reset Parameters")) {
+        if constexpr (hasDimensions)
+            config = {.width = config.width, .height = config.height};
+        else
+            config = {};
+    }
+}
 
-        ImGui::SameLine();
-        if (ImGui::Button("Reset Parameters")) {
-            if constexpr (requires {
-                              config.width;
-                              config.height;
-                          }) {
-                config = {.width = config.width, .height = config.height};
-            } else {
-                config = {};
-            }
-        }
+template <class Algorithm, auto member>
+static constexpr LayoutEntry layout(const char* name) {
+    return {
+        name,
+        [](LayoutSettings& s) { drawParameters(s.*member); },
+        [](Graph& g, const LayoutSettings& s) { Algorithm(s.*member).apply(g); }
     };
+}
 
-    ImGui::PushID(layoutNames[selected]);
-    switch (layoutSettings_.kind) {
-    case LayoutKind::FruchtermanReingold:
-        draw(layoutSettings_.fruchtermanConfig);
-        break;
-    case LayoutKind::HarelKoren:
-        draw(layoutSettings_.harelConfig);
-        break;
-    case LayoutKind::Walshaw:
-        draw(layoutSettings_.walshawConfig);
-        break;
-    case LayoutKind::KamadaKawai:
-        draw(layoutSettings_.kamadaKawaiConfig);
-        break;
-    case LayoutKind::Eades:
-        draw(layoutSettings_.eadesConfig);
-        break;
+static constexpr LayoutEntry layouts[] = {
+    layout<FruchtermanReingold, &LayoutSettings::fruchtermanConfig>("Fruchterman-Reingold"),
+    layout<HarellKoren, &LayoutSettings::harelConfig>("Harel-Koren"),
+    layout<Walshaw, &LayoutSettings::walshawConfig>("Walshaw"),
+    layout<KamadaKawai, &LayoutSettings::kamadaKawaiConfig>("Kamada-Kawai"),
+    layout<Eades, &LayoutSettings::eadesConfig>("Eades"),
+};
+
+const LayoutEntry& UIManager::selectedLayout() const {
+    return layouts[selectedLayoutIndex_];
+}
+
+void UIManager::renderLayout(UiAction& action, bool hasNodes) {
+    if (ImGui::BeginCombo("Layout Name", selectedLayout().name)) {
+        for (int i = 0; i < IM_ARRAYSIZE(layouts); ++i) {
+            if (ImGui::Selectable(layouts[i].name, i == selectedLayoutIndex_))
+                selectedLayoutIndex_ = i;
+            if (i == selectedLayoutIndex_)
+                ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
     }
+
+    const auto& selected = selectedLayout();
+    ImGui::PushID(selected.name);
+    selected.draw(layoutSettings_);
+
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!hasNodes);
+    if (ImGui::Button("Apply"))
+        action = UiAction::ApplyLayout;
+    ImGui::EndDisabled();
     ImGui::PopID();
 }

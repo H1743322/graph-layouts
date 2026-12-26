@@ -1,6 +1,7 @@
 #include "input.hpp"
 #include "camera.hpp"
 #include <GLFW/glfw3.h>
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -16,15 +17,18 @@ void CameraInput::update(Camera2D& camera, GLFWwindow* window, float deltaTime,
         return;
     }
 
-    handleDrag(camera, window);
-    if (scrollY > 0.0) {
-        camera.zoomBy(std::pow(1.05, scrollY));
-    } else if (scrollY < 0.0) {
-        camera.zoomBy(std::pow(0.95, -scrollY));
+    handleDrag(camera, window, captureKeyboard);
+    if (scrollY != 0.0) {
+        int width, height;
+        double x, y;
+        glfwGetWindowSize(window, &width, &height);
+        glfwGetCursorPos(window, &x, &y);
+        camera.zoomAt(std::pow(1.05, scrollY), x - width * 0.5, height * 0.5 - y);
     }
 }
 
 void CameraInput::handleKeyboard(Camera2D& camera, GLFWwindow* window, float deltaTime) {
+    deltaTime = std::min(deltaTime, 0.1f);
     const float panStep = 500.0f * deltaTime;
     const double zoomSpeed = 4.0;
 
@@ -41,13 +45,13 @@ void CameraInput::handleKeyboard(Camera2D& camera, GLFWwindow* window, float del
     if (dx != 0.0f || dy != 0.0f)
         camera.panBy(dx, dy);
 
-    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-        camera.zoomBy(std::pow(zoomSpeed, deltaTime));
-    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
-        camera.zoomBy(std::pow(zoomSpeed, -deltaTime));
+    const bool zoomIn = glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS;
+    const bool zoomOut = glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS;
+    if (zoomIn != zoomOut)
+        camera.zoomBy(std::pow(zoomSpeed, zoomIn ? deltaTime : -deltaTime));
 }
 
-void CameraInput::handleDrag(Camera2D& camera, GLFWwindow* window) {
+void CameraInput::handleDrag(Camera2D& camera, GLFWwindow* window, bool captureKeyboard) {
     const bool rightPressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
     const bool leftPressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
     if (!leftPressed && !rightPressed) {
@@ -60,7 +64,7 @@ void CameraInput::handleDrag(Camera2D& camera, GLFWwindow* window) {
     if (dragging_) {
         const bool controlHeld = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
                                  glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
-        if (controlHeld) {
+        if (!captureKeyboard && controlHeld) {
             constexpr double radiansPerPixel = 0.01;
             camera.rotateBy(static_cast<float>((x - lastCursorX_) * radiansPerPixel));
         } else {

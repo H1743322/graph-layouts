@@ -13,6 +13,7 @@
 #include <print>
 #include <string>
 #include <utility>
+#include <vector>
 
 constexpr int WIDTH = 1440;
 constexpr int HEIGHT = 900;
@@ -30,7 +31,7 @@ static void handleUiAction(UiAction action, const UIManager& ui, AppState& app, 
         return;
     case UiAction::SetVSync:
         glfwSwapInterval(ui.vsyncEnabled() ? 1 : 0);
-        break;
+        return;
     case UiAction::ResetView:
         app.camera = Camera2D{};
         return;
@@ -49,11 +50,15 @@ static void handleUiAction(UiAction action, const UIManager& ui, AppState& app, 
         break;
     }
     case UiAction::ApplyLayout: {
-        if (auto result = applyLayout(app.graph, ui.layoutSettings()); !result) {
-            app.actionError = std::move(result.error());
-            return;
-        }
+        std::vector<Vec2> previousPositions;
+        previousPositions.reserve(app.graph.nodeCount());
+        for (const auto& node : app.graph.nodes())
+            previousPositions.push_back(node.pos);
+
+        applyLayout(app.graph, ui.selectedLayout(), ui.layoutSettings());
         if (const auto uploaded = render.uploadPositions(app.graph); !uploaded) {
+            for (NodeIdx i = 0; i < previousPositions.size(); ++i)
+                app.graph.position(i) = previousPositions[i];
             app.actionError = uploaded.error();
             return;
         }
@@ -72,7 +77,7 @@ static bool initImGui(GLFWwindow* window) {
         return false;
     }
 
-    if (!ImGui_ImplOpenGL3_Init("#version 330")) {
+    if (!ImGui_ImplOpenGL3_Init("#version 330 core")) {
         std::println(stderr, "[startup] Failed to initialize the ImGui OpenGL backend");
         ImGui_ImplGlfw_Shutdown();
         ImGui::DestroyContext();
@@ -92,7 +97,7 @@ int main() {
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_COMPAT_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
     GLFWwindow* window = glfwCreateWindow(WIDTH, HEIGHT, "Graph Layouts", nullptr, nullptr);
     if (!window) {
@@ -129,9 +134,11 @@ int main() {
     UIManager ui(windowWidth, windowHeight);
     double lastTime = glfwGetTime();
 
+    bool rendererReady;
     {
         Render render;
-        while (!glfwWindowShouldClose(window)) {
+        rendererReady = render.ready();
+        while (rendererReady && !glfwWindowShouldClose(window)) {
             glfwPollEvents();
             const double currentTime = glfwGetTime();
             const auto deltaTime = static_cast<float>(currentTime - lastTime);
@@ -180,5 +187,5 @@ int main() {
     ImGui::DestroyContext();
     glfwDestroyWindow(window);
     glfwTerminate();
-    return 0;
+    return rendererReady ? 0 : -1;
 }

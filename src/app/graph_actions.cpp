@@ -4,7 +4,6 @@
 #include "layouts/layout.hpp"
 #include "stopwatch.hpp"
 #include <cstdio>
-#include <iterator>
 #include <print>
 #include <stdexcept>
 #include <utility>
@@ -43,35 +42,10 @@ std::expected<Graph, std::string> loadGraph(const GraphLoadSettings& settings, b
     return loaded;
 }
 
-std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings& settings) {
-    const auto idx = static_cast<std::size_t>(settings.kind);
-    if (idx >= std::size(layoutNames)) {
-        return std::unexpected("Unknown layout.");
-    }
-
-    const char* name = layoutNames[idx];
-    std::println(stderr, "[layout] {} started (vertices={}, edges={})", name, graph.nodeCount(),
-                 graph.edgeCount());
+void applyLayout(Graph& graph, const LayoutEntry& layout, const LayoutSettings& settings) {
+    std::println(stderr, "[layout] {} started (vertices={}, edges={})", layout.name,
+                 graph.nodeCount(), graph.edgeCount());
     const Stopwatch timer;
-
-    switch (settings.kind) {
-    case LayoutKind::FruchtermanReingold:
-        FruchtermanReingold(settings.fruchtermanConfig).apply(graph);
-        break;
-    case LayoutKind::HarelKoren:
-        HarellKoren(settings.harelConfig).apply(graph);
-        break;
-    case LayoutKind::Walshaw:
-        Walshaw(settings.walshawConfig).apply(graph);
-        break;
-    case LayoutKind::KamadaKawai:
-        KamadaKawai(settings.kamadaKawaiConfig).apply(graph);
-        break;
-    case LayoutKind::Eades:
-        Eades(settings.eadesConfig).apply(graph);
-        break;
-    }
-
-    std::println(stderr, "[layout] {} finished in {:.6f}s", name, timer.seconds());
-    return {};
+    layout.apply(graph, settings);
+    std::println(stderr, "[layout] {} finished in {:.6f}s", layout.name, timer.seconds());
 }

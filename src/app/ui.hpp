@@ -15,6 +15,7 @@ class UIManager {
 
     const RenderOptions& renderOptions() const { return renderOptions_; }
     const GraphLoadSettings& graphLoadSettings() const { return graphLoadSettings_; }
+    const LayoutEntry& selectedLayout() const;
     const LayoutSettings& layoutSettings() const { return layoutSettings_; }
     bool vsyncEnabled() const { return vsyncEnabled_; }
 
@@ -29,6 +30,7 @@ class UIManager {
     bool vsyncEnabled_ = true;
     GraphLoadSettings graphLoadSettings_;
     LayoutSettings layoutSettings_;
+    int selectedLayoutIndex_ = 0;
     std::string graphDirectory_ = "graphs/";
     std::vector<std::string> fileNames_;
     std::string fileError_;
