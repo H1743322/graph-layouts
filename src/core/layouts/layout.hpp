@@ -10,3 +10,6 @@ class Layout {
     virtual void apply(Graph& g) = 0;
     virtual ~Layout() = default;
 };
+
+void randomLayout(Graph& g, float width, float height);
+void gridLayout(Graph& g, float width, float height, int cols = 0);

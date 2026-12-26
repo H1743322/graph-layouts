@@ -1,5 +1,6 @@
 #include "graph_actions.hpp"
 #include "graph_loader.hpp"
+#include "layouts/layout.hpp"
 #include "stopwatch.hpp"
 #include <cstdint>
 #include <cstdio>
@@ -53,7 +54,7 @@ std::expected<Graph, std::string> loadGraph(const GraphLoadSettings& settings, b
     }
     }
 
-    loaded.randomizePos(width, height);
+    randomLayout(loaded, width, height);
     return loaded;
 }
 

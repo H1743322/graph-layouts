@@ -17,7 +17,7 @@ static void bfs(const Graph& g, NodeIdx src, Distances& dist, std::vector<NodeId
     for (std::size_t head = 0; head < queue.size(); ++head) {
         const NodeIdx u = queue[head];
         for (const auto& entry : g.neighbors(u)) {
-            const NodeIdx v = entry.dst;
+            const NodeIdx v = entry.to;
             if (std::isfinite(dist[v]))
                 continue;
 
@@ -78,13 +78,6 @@ DistanceMatrix allPairsShortestPaths(const Graph& g) {
 }
 
 std::vector<std::vector<NodeIdx>> connectedComponents(const Graph& g) {
-    std::vector<std::vector<NodeIdx>> incoming;
-    if (g.isDirected()) {
-        incoming.resize(g.nodeCount());
-        for (const auto& edge : g.edges())
-            incoming[edge.dst].push_back(edge.src);
-    }
-
     std::vector<std::vector<NodeIdx>> components;
     std::vector<bool> visited(g.nodeCount());
     for (NodeIdx src = 0; src < g.nodeCount(); ++src) {
@@ -103,10 +96,10 @@ std::vector<std::vector<NodeIdx>> connectedComponents(const Graph& g) {
         for (std::size_t i = 0; i < component.size(); ++i) {
             const NodeIdx u = component[i];
             for (const auto& entry : g.neighbors(u))
-                visit(entry.dst);
+                visit(entry.to);
             if (g.isDirected()) {
-                for (NodeIdx v : incoming[u])
-                    visit(v);
+                for (const auto& entry : g.inNeighbors(u))
+                    visit(entry.to);
             }
         }
     }

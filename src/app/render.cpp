@@ -93,8 +93,8 @@ std::expected<void, const char*> Render::uploadGraph(const Graph& graph) {
     std::vector<GLuint> indices;
     indices.reserve(2 * edgeCount);
     for (const auto& edge : graph.edges()) {
-        indices.push_back(edge.src);
-        indices.push_back(edge.dst);
+        indices.push_back(edge.from);
+        indices.push_back(edge.to);
     }
 
     const auto positions = uploadNodeBuffer(graph);

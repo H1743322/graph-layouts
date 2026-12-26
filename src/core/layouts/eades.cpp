@@ -7,18 +7,7 @@ void Eades::apply(Graph& g) {
     const auto V = g.nodeCount();
 
     std::vector<NodeIdx> adjacent(V, V);
-    std::vector<std::vector<NodeIdx>> incoming;
     std::vector<Vec2> forces(V);
-
-    if (g.isDirected()) {
-        incoming.resize(V);
-
-        for (NodeIdx i = 0; i < V; ++i) {
-            for (const auto& e : g.neighbors(i)) {
-                incoming[e.dst].push_back(i);
-            }
-        }
-    }
 
     for (int iter = 0; iter < cfg_.maxIter; ++iter) {
         std::ranges::fill(forces, Vec2{});
@@ -27,11 +16,11 @@ void Eades::apply(Graph& g) {
         for (size_t i = 0; i < V; ++i) {
 
             for (const auto& e : g.neighbors(i)) {
-                adjacent[e.dst] = i;
+                adjacent[e.to] = i;
             }
             if (g.isDirected()) {
-                for (NodeIdx j : incoming[i]) {
-                    adjacent[j] = i;
+                for (const auto& e : g.inNeighbors(i)) {
+                    adjacent[e.to] = i;
                 }
             }
             for (size_t j = i + 1; j < V; ++j) {
@@ -47,7 +36,7 @@ void Eades::apply(Graph& g) {
 
             // Attractive forces
             for (const auto& edge : g.neighbors(i)) {
-                const Vec2 delta = g.position(i) - g.position(edge.dst);
+                const Vec2 delta = g.position(i) - g.position(edge.to);
                 const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
                 forces[i] -= (delta / dist) * attractForce(dist);
             }

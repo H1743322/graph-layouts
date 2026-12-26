@@ -24,7 +24,7 @@ void FruchtermanReingold::computeAttractiveForces(const Graph& graph, std::vecto
                                                 float k) const {
     for (NodeIdx i = 0; i < graph.nodeCount(); ++i) {
         for (const auto& edge : graph.neighbors(i)) {
-            const Vec2 delta = graph.position(i) - graph.position(edge.dst);
+            const Vec2 delta = graph.position(i) - graph.position(edge.to);
             const float dist = std::sqrt(std::max(delta.lengthSquared(), EPSILON));
             const float force = fa(dist, k);
             forces[i] -= (delta / dist) * force;

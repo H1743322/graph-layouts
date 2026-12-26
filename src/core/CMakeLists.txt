@@ -1,6 +1,7 @@
 add_library(core_lib STATIC
     graph.cpp
     graph_algorithms.cpp
+    layouts/layout.cpp
     layouts/eades.cpp
     layouts/fruchterman_reingold.cpp
     layouts/harell_koren.cpp

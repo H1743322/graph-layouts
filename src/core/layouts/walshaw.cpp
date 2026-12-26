@@ -38,7 +38,7 @@ void Walshaw::apply(Graph& g) {
 
             // Attractive
             for (const auto& edge : g.neighbors(i)) {
-                const Vec2 delta = g.position(edge.dst) - pos;
+                const Vec2 delta = g.position(edge.to) - pos;
                 const float dist = std::sqrt(delta.lengthSquared() + EPSILON);
                 force += (delta / dist) * fa(dist, K);
             }
