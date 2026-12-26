@@ -12,11 +12,7 @@ enum class GraphSource { File, Grid, Sierpinski, Torus };
 enum class LayoutKind { FruchtermanReingold, HarelKoren, Walshaw, KamadaKawai, Eades };
 
 inline constexpr const char* layoutNames[] = {
-    "Fruchterman-Reingold",
-    "Harel-Koren",
-    "Walshaw",
-    "Kamada-Kawai",
-    "Eades",
+    "Fruchterman-Reingold", "Harel-Koren", "Walshaw", "Kamada-Kawai", "Eades",
 };
 
 struct GraphLoadSettings {
@@ -38,4 +34,5 @@ struct LayoutSettings {
 
 [[nodiscard]] std::expected<Graph, std::string> loadGraph(const GraphLoadSettings& settings,
                                                           bool directed, float width, float height);
-[[nodiscard]] std::expected<void, std::string> applyLayout(Graph& graph, const LayoutSettings& settings);
+[[nodiscard]] std::expected<void, std::string> applyLayout(Graph& graph,
+                                                           const LayoutSettings& settings);

@@ -31,7 +31,6 @@ class Walshaw : public Layout {
     }
     constexpr float fa(const float x, const float k) { return x * x / k; }
 
-
     constexpr float cool(const float t) { return t * 0.99f; }
 
   public:

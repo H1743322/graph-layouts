@@ -4,7 +4,7 @@
 #include <vector>
 
 void FruchtermanReingold::computeRepulsiveForces(const Graph& graph, std::vector<Vec2>& forces,
-                                               float k) const {
+                                                 float k) const {
     const auto V = graph.nodeCount();
     for (NodeIdx i = 0; i < V; ++i) {
         for (NodeIdx j = 0; j < V; ++j) {
@@ -21,7 +21,7 @@ void FruchtermanReingold::computeRepulsiveForces(const Graph& graph, std::vector
 }
 
 void FruchtermanReingold::computeAttractiveForces(const Graph& graph, std::vector<Vec2>& forces,
-                                                float k) const {
+                                                  float k) const {
     for (NodeIdx i = 0; i < graph.nodeCount(); ++i) {
         for (const auto& edge : graph.neighbors(i)) {
             const Vec2 delta = graph.position(i) - graph.position(edge.to);
@@ -33,7 +33,7 @@ void FruchtermanReingold::computeAttractiveForces(const Graph& graph, std::vecto
 }
 
 void FruchtermanReingold::updatePositions(Graph& g, const std::vector<Vec2>& forces,
-                                         float temperature) const {
+                                          float temperature) const {
     for (NodeIdx i = 0; i < g.nodeCount(); ++i) {
         const float disp = forces[i].length();
         if (disp > EPSILON) {

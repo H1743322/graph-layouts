@@ -4,7 +4,8 @@
 #include <cmath>
 #include <utility>
 
-void CameraInput::update(Camera2D& camera, GLFWwindow* window, float deltaTime, bool captureKeyboard, bool captureMouse) {
+void CameraInput::update(Camera2D& camera, GLFWwindow* window, float deltaTime,
+                         bool captureKeyboard, bool captureMouse) {
     if (!captureKeyboard) {
         handleKeyboard(camera, window, deltaTime);
     }

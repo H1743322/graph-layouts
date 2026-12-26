@@ -34,15 +34,15 @@ class HarellKoren : public Layout {
     std::vector<NodeIdx> kCenters(const Graph& g, const DistanceMatrix& dist, std::size_t k);
     void computeLAndK(const DistanceMatrix& dist, float L0);
 
-    float computeRadius(const std::vector<NodeIdx>& centers, const DistanceMatrix& dist,
-                        float rad);
+    float computeRadius(const std::vector<NodeIdx>& centers, const DistanceMatrix& dist, float rad);
 
-    void localLayout(Graph& g, const std::vector<NodeIdx>& centers,
-                     const DistanceMatrix& dist, float radius);
+    void localLayout(Graph& g, const std::vector<NodeIdx>& centers, const DistanceMatrix& dist,
+                     float radius);
 
     NodeEnergy computeDeltaK(const Graph& g, NodeIdx v, const std::vector<NodeIdx>& neighborhood);
-    std::vector<std::vector<NodeIdx>> computeKNeighborhoods(
-        const std::vector<NodeIdx>& centers, const DistanceMatrix& dist, float radius);
+    std::vector<std::vector<NodeIdx>> computeKNeighborhoods(const std::vector<NodeIdx>& centers,
+                                                            const DistanceMatrix& dist,
+                                                            float radius);
 
     void placeAroundCenters(Graph& g, const std::vector<NodeIdx>& centers,
                             const DistanceMatrix& dist);

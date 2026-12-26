@@ -90,7 +90,7 @@ std::expected<Graph, std::string> loadScotch(const std::filesystem::path& path, 
 }
 
 std::expected<Graph, std::string> loadMtx(const std::filesystem::path& path, bool directed,
-                                         MatrixMode mode) {
+                                          MatrixMode mode) {
     std::ifstream file(path);
     if (!file)
         return std::unexpected("Failed to open " + path.string());
@@ -155,7 +155,8 @@ std::expected<Graph, std::string> loadMtx(const std::filesystem::path& path, boo
 
     for (int i = 0; i < entries; ++i) {
         if (!nextLine())
-            return error(file.bad() ? "Failed to read matrix" : "Fewer matrix entries than declared");
+            return error(file.bad() ? "Failed to read matrix"
+                                    : "Fewer matrix entries than declared");
 
         std::istringstream input(line);
         int row, col;

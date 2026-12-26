@@ -3,7 +3,6 @@
 
 const float EPSILON = 1e-4f;
 
-
 class Layout {
 
   public:

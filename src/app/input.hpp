@@ -5,7 +5,8 @@ struct GLFWwindow;
 
 class CameraInput {
   public:
-    void update(Camera2D& camera, GLFWwindow* window, float deltaTime, bool captureKeyboard, bool captureMouse);
+    void update(Camera2D& camera, GLFWwindow* window, float deltaTime, bool captureKeyboard,
+                bool captureMouse);
     static void scrollCallback(GLFWwindow* window, double xOffset, double yOffset);
 
   private:

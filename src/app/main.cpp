@@ -155,7 +155,8 @@ int main() {
             input.update(app.camera, window, deltaTime, io.WantCaptureKeyboard,
                          io.WantCaptureMouse);
 
-            const auto action = ui.render(app.graph.nodeCount(), app.graph.edgeCount(), app.actionError);
+            const auto action =
+                ui.render(app.graph.nodeCount(), app.graph.edgeCount(), app.actionError);
             handleUiAction(action, ui, app, render, windowWidth, windowHeight);
             ImGui::Render();
 

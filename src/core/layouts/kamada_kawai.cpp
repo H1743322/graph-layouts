@@ -76,9 +76,8 @@ void KamadaKawai::apply(Graph& g) {
             }
 
             const float det = hxx * hyy - hxy * hxy;
-            g.position(maxEnergyNode) += {
-                (-gradient.x * hyy + gradient.y * hxy) / det,
-                (gradient.x * hxy - gradient.y * hxx) / det};
+            g.position(maxEnergyNode) += {(-gradient.x * hyy + gradient.y * hxy) / det,
+                                          (gradient.x * hxy - gradient.y * hxx) / det};
         }
     }
     auto finalEn = computeEnergy(g);

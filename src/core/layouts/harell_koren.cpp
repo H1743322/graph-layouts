@@ -1,7 +1,7 @@
 #include "harell_koren.hpp"
+#include "graph_algorithms.hpp"
 #include "indexed_heap.hpp"
 #include "stopwatch.hpp"
-#include "graph_algorithms.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -186,8 +186,8 @@ NodeEnergy HarellKoren::computeDeltaK(const Graph& g, NodeIdx v,
 }
 
 std::vector<std::vector<NodeIdx>>
-HarellKoren::computeKNeighborhoods(const std::vector<NodeIdx>& centers,
-                                   const DistanceMatrix& dist, float radius) {
+HarellKoren::computeKNeighborhoods(const std::vector<NodeIdx>& centers, const DistanceMatrix& dist,
+                                   float radius) {
     std::vector<std::vector<NodeIdx>> neighborhoods(dist.size());
 
     for (NodeIdx v : centers) {
@@ -199,8 +199,8 @@ HarellKoren::computeKNeighborhoods(const std::vector<NodeIdx>& centers,
     }
     return neighborhoods;
 }
-std::vector<NodeIdx>
-HarellKoren::kCenters(const Graph& g, const DistanceMatrix& dist, std::size_t k) {
+std::vector<NodeIdx> HarellKoren::kCenters(const Graph& g, const DistanceMatrix& dist,
+                                           std::size_t k) {
     const std::size_t n = g.nodeCount();
     k = std::min(k, n);
     if (k == 0) {
@@ -267,8 +267,8 @@ void HarellKoren::computeLAndK(const DistanceMatrix& dist, float L0) {
         }
 }
 
-float HarellKoren::computeRadius(const std::vector<NodeIdx>& centers,
-                                 const DistanceMatrix& dist, float rad) {
+float HarellKoren::computeRadius(const std::vector<NodeIdx>& centers, const DistanceMatrix& dist,
+                                 float rad) {
     float radius = 0.0f;
     for (size_t i = 0; i < centers.size(); ++i) {
         float minDist = std::numeric_limits<float>::max();

@@ -47,8 +47,7 @@ void Walshaw::apply(Graph& g) {
             const float disp = std::sqrt(force.lengthSquared() + EPSILON);
             const float step = std::min(disp, T);
             pos += (force / disp) * step;
-            const float dist =
-                std::sqrt(std::max((oldPos - pos).lengthSquared(), EPSILON));
+            const float dist = std::sqrt(std::max((oldPos - pos).lengthSquared(), EPSILON));
 
             if (dist > K * cfg_.tol)
                 converged = 0;
@@ -56,5 +55,6 @@ void Walshaw::apply(Graph& g) {
         iter++;
         T = cool(T);
     }
-    std::println(stderr, "[layout] Walshaw {} (iterations={})", converged ? "converged" : "stopped", iter);
+    std::println(stderr, "[layout] Walshaw {} (iterations={})", converged ? "converged" : "stopped",
+                 iter);
 }
